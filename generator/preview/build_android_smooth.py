@@ -201,12 +201,22 @@ def build_android_smooth_pack() -> Path:
     shutil.copy2(PACK_ROOT / "textures" / "textures_list.json", STAGE_ROOT / "textures" / "textures_list.json")
     shutil.copy2(vibrant_src / "textures" / "flipbook_textures.json", STAGE_ROOT / "textures" / "flipbook_textures.json")
 
-    # Copy ALL .texture_set.json from vibrant_src to root (includes normal maps for Smooth 64x!)
+    # Copy ALL .texture_set.json from vibrant_src to root and collect exact normal/MER companion paths
+    # (Avoid naive endswith('_normal.png') because sandstone_normal, red_sandstone_normal,
+    #  piston_top_normal, and double_normal are genuine vanilla albedo textures!)
+    vibrant_normals = set()
+    vibrant_mers = set()
     for p in sorted((vibrant_src / "textures").rglob("*.texture_set.json")):
         rel = p.relative_to(vibrant_src)
         dst = STAGE_ROOT / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, dst)
+        ts = json.loads(p.read_text(encoding="utf-8")).get("minecraft:texture_set", {})
+        if isinstance(ts.get("normal"), str):
+            vibrant_normals.add((p.parent / f"{ts['normal']}.png").resolve())
+        for mk in ("metalness_emissive_roughness", "metalness_emissive_roughness_subsurface"):
+            if isinstance(ts.get(mk), str):
+                vibrant_mers.add((p.parent / f"{ts[mk]}.png").resolve())
 
     # 3. Downscale ALL vibrant_src (256x) PNGs -> root Smooth 64x (div=4) in parallel!
     #    Keep colormaps (256x256 LUTs) untouched at 256x256 (Bedrock requires 256x256 colormaps!).
@@ -219,7 +229,8 @@ def build_android_smooth_pack() -> Path:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
         else:
-            root_tasks.append((src, dst, 4, _is_normal_name(src.name), _is_mer_name(src.name)))
+            rsrc = src.resolve()
+            root_tasks.append((src, dst, 4, rsrc in vibrant_normals, rsrc in vibrant_mers))
 
     # 4. Build subpacks/smooth_64x (VV-only lightweight placeholder; textures come from root with ZERO duplication!)
     smooth_sub = STAGE_ROOT / "subpacks" / "smooth_64x"
