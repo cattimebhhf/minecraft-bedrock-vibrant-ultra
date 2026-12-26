@@ -1,0 +1,103 @@
+{
+  "pack_dir": "/home/antigravity/vibrant_ultra_pack/pack",
+  "inventory_path": "/home/antigravity/vibrant_ultra_pack/ref/vanilla_inventory.json",
+  "categories": {
+    "blocks_natural_ores": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 123,
+      "tier_files_checked": 369,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 4.97
+    },
+    "blocks_wood_plants": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 249,
+      "tier_files_checked": 747,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 8.95
+    },
+    "blocks_building_nether_end": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 313,
+      "tier_files_checked": 939,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 10.78
+    },
+    "animated_flipbooks": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 36,
+      "tier_files_checked": 108,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 8.46
+    },
+    "mobs_passive": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 109,
+      "tier_files_checked": 327,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 2.8
+    },
+    "mobs_hostile": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 50,
+      "tier_files_checked": 150,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 1.25
+    },
+    "environment_and_biomes": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "entries_expected": 36,
+      "tier_files_checked": 108,
+      "errors": [],
+      "warnings": [],
+      "elapsed_s": 0.32
+    },
+    "vibrant_visuals": {
+      "status": "PASS",
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "forbidden_shader_files": 0,
+        "defined_identifiers": {
+          "atmosphere": 22,
+          "lighting": 14,
+          "color_grading": 12,
+          "water": 11,
+          "fog": 33,
+          "cubemap": 0
+        },
+        "client_biomes_verified": 90,
+        "client_biomes_expected": 90
+      },
+      "elapsed_s": 0.3
+    }
+  },
+  "summary": {
+    "overall_status": "PASS",
+    "total_errors": 0,
+    "total_warnings": 0,
+    "total_elapsed_s": 37.85
+  }
+}
