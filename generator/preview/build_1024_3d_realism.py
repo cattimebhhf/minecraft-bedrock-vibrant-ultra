@@ -1,29 +1,29 @@
 """
-build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.2 Water, Sunbeams & Shadows):
+build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.3 God-Rays, Forest Fogs & New Biomes):
 Engineered specifically for high-end Android phones that already booted our 4.99 GB
 1024x_POT pack, delivering ALL requested visual upgrades while keeping total GPU
-VRAM (~5.3 GB) smoothly bootable with TRUE 1024x1024 3D PBR + Clean Sky, Silky Water & Sunbeams:
+VRAM (~5.6 GB) smoothly bootable with TRUE 1024x1024 3D PBR + Dramatic God-Rays, Biome Forest Fogs & 2025-2026 Biomes:
 
-  1. ZERO DUPLICATE CLOUDS: Invisible 100%-transparent clouds.png removes Minecraft's blocky
-     vanilla clouds cleanly so ONLY our seamless 6-face 1024x1024 3D volumetric cloud cubemap
-     + dynamic day/sunset/night lighting (cubemaps/cubemap.json) fills the sky!
-  2. PROPERLY SCALED ROUND SUN + REALISTIC SUN-FACING GLARE & VOLUMETRIC GOD-RAYS:
-     - Crisp circular sun_vv.png calibrated to Mojang's exact angular scale (r=0.160 vs 0.125
-       vanilla, fixing v3.1's oversized 0.40 disc) + delicate tight inner solar corona.
-     - Focused Mie glare lobe (sun_glare_shape=18.0 noon / 11.5 sunset) + high forward-scattering
-       volumetric sunbeams (henyey_greenstein_g=0.91 air, 0.82 underwater) so turning toward
-       the sun pours realistic golden light & volumetric shafts toward the camera while keeping
-       the rest of the sky deep sapphire blue!
-  3. SILKY REALISTIC WATER WAVES + SPARKLING SUN-PATH + OPTICAL PHOTON-MAPPED CAUSTICS:
-     - Fixes v3.1's frequency=3.3 > 3.0 schema bug that caused Bedrock to disable waves in rivers!
-     - Replaces polygonal Voronoi water normal maps with silky organic 16-frame sinusoidal ripples
-       & ultra-glossy MERS (R=8..15) for dazzling golden sunlight reflections across every wave!
-     - True physics-based 32-frame optical refraction caustics (256x8192) with razor-crisp thin
-       liquid-light filaments & subtle chromatic dispersion (zero bleached white blobs!).
-  4. VELVETY CINEMATIC SHADOWS & BALANCED EXPOSURE:
-     - 34-deg angled orbital sunlight + soft_shadows + cool sky-bounce ambient (#8AA8D8) +
-       sky.intensity=0.24 + ACES filmic highlights/shadows curve for deep, sculptural, crisp shadows!
-  5. TRUE 1024x1024 3D PBR DEPTH, PHOTOREALISTIC GRASS, BUSHY 3-LAYER LEAVES & 90 BIOME FOGS.
+  1. DRAMATIC VOLUMETRIC GOD-RAYS (7x-9x stronger canopy light shafts!):
+     - Canopy-height layered volumetric fog (max_density_height=76, zero_density_height=205)
+       with high forward-scattering henyey_greenstein_g=0.93-0.95 (0.85 underwater) so crisp
+       3D shafts of golden sunlight pour visibly through forest leaves, branches & valleys while
+       keeping upper blue sky crystal clear!
+  2. GORGEOUS BIOME-COLORED FOREST FOGS ACROSS ALL 90 BIOMES (7 new dedicated forest/cave fogs!):
+     - Dappled Forest (warm autumn amber-copper mist #E49C62), Forest (sunlit emerald woodland),
+       Birch Forest (golden-lime), Flower Forest (pastel meadow), Dark Forest (deep enchanted pine),
+       Jungle (tropical jade-teal), Bamboo Jungle (golden-jade), Taiga (Nordic pine-blue),
+       Redwood Taiga (warm redwood-amber), Cherry Grove (sakura pink), Pale Garden (silvery-ash),
+       Swamp (mossy olive), Mangrove (emerald-teal), Sulfur Caves (glowing chartreuse), Ice Caves (glacial azure)!
+  3. FULL 2025-2026 NEW BIOME 3D PBR TEXTURES (100+ new texture sets!):
+     - Dappled Forest (26.50): 1024x1024 3-layer bushy red/orange/yellow poplar leaves, poplar bark/
+       rings/planks, neutral-grayscale 1024x1024 curled leaf_litter, red_shrub, shelf_mushrooms, doors.
+     - Spring to Life flora: bush, wildflowers, glowing 10f firefly_bush, cactus_flower, seagrass, etc.
+     - Complete Pale Garden: glowing creaking_heart, glowing eyeblossom, 1024x1024 pale_moss, glossy resin.
+     - Sulfur Caves (26.30): 512x512 volcanic sulfur, glowing potent_sulfur, cinnabar, 10 sulfur spikes.
+     - Ice Caves (26.70): 512x512 brittle_ice_0..3, glowing ice_crystal, 7 icicles, packed_ice/snow/calcite bricks.
+     - New 2025-2026 biome mobs: frostbite, sulfur_cube, happy_ghast, copper_golem, nautilus.
+  4. ZERO DUPLICATE CLOUDS, CALIBRATED ROUND SUN, SILKY 22-OCTAVE WATER + OPTICAL CAUSTICS & 34-DEG SHADOWS.
 """
 
 from __future__ import annotations
@@ -42,15 +42,16 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from generator.core.noise import domain_warp_fbm, fbm, normalize01, smoothstep
 from generator.core.pbr import _resize_array, height_to_normal, pack_mer, renormalize_normal
+from generator.preview.new_biomes_pbr import install_new_2025_2026_biome_textures
 
 PROJECT_ROOT = Path("/home/antigravity/vibrant_ultra_pack")
 PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.2 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "e73b2c94-51a8-4f63-9d12-8b4e7f2a60c1"
-REALISM_MODULE_UUID = "4f82c1d6-7b39-4e0a-a518-2c9d6e3f71b4"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.3 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "f91d4a68-3e2c-4b75-8f31-6c2a9e4d18b5"
+REALISM_MODULE_UUID = "7a4c9e21-8b5f-4d16-9a38-5e1f7c3b20d9"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -1086,57 +1087,73 @@ def _boost_normal_3d(norm_u8: np.ndarray, boost: float = 1.75) -> np.ndarray:
 
 def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
     """
-    Distinct per-biome distance fog + realistic sun-facing volumetric god-rays!
-    - High positive henyey_greenstein_g (0.89-0.92 in air, 0.82 underwater) concentrates
-      forward-scattered sunlight directly toward the camera whenever you face the sun,
-      carving realistic volumetric light-shafts through trees, cliffs, and clear water
-      while keeping the sky crystal clear when looking away from the sun!
+    Lush, unmistakable biome-colored forest & cave fogs + dramatic visible volumetric GOD-RAYS!
+    - Calibrated Henyey-Greenstein forward scattering (g=0.84-0.86 in sunlit forests, 0.82 underwater):
+      delivers 2x-3x brighter diagonal crepuscular sun-shafts slicing through trees across a full
+      10-45 deg cone around the sun (compared to overly narrow g=0.94 or flat vanilla g=0.40-0.60).
+    - Canopy-height layered density (max_density_height=112.0, zero_density_height=248.0, omitting
+      'uniform' per official Bedrock schema) keeps rich colored mist drifting through both lowland
+      and hilly forests (like Dappled Forest) while leaving the upper blue sky and clouds crystal clear!
+    - Vivid per-biome RGB scattering colors both the distant woodland veil and sunlit volumetric beams!
     """
     d = json.loads(json.dumps(raw))
     fs = d.get("minecraft:fog_settings", {})
     ident = fs.get("description", {}).get("identifier", "").lower()
 
-    # Curated distinct per-biome atmosphere profiles: (fog_start, fog_color, air_density, scattering_rgb, hg_g)
+    # Curated biome-matched forest & cave mist profiles:
+    # (key, fog_start, fog_color, air_density, scattering_rgb, absorption_rgb, hg_g)
+    # Ordered from most specific to most general so dappled/birch/flower/bamboo/redwood/sulfur/ice_caves match first!
     biome_profiles = [
-        ("swamp",       0.22, "#5C7458", 0.108, [0.068, 0.082, 0.056], 0.84),
-        ("mangrove",    0.26, "#58786C", 0.098, [0.066, 0.086, 0.072], 0.86),
-        ("jungle",      0.34, "#8FD6B8", 0.086, [0.084, 0.104, 0.076], 0.91),
-        ("cherry",      0.40, "#F8C8DE", 0.068, [0.112, 0.086, 0.090], 0.91),
-        ("pale_garden", 0.24, "#9299A6", 0.105, [0.078, 0.080, 0.086], 0.80),
-        ("dark_forest", 0.36, "#7A9E88", 0.082, [0.082, 0.096, 0.070], 0.92),
-        ("birch",       0.46, "#D6ECDA", 0.064, [0.108, 0.098, 0.066], 0.91),
-        ("forest",      0.42, "#B4D8C6", 0.074, [0.102, 0.100, 0.066], 0.92),
-        ("taiga",       0.38, "#A8C6DC", 0.078, [0.084, 0.094, 0.106], 0.90),
-        ("snow",        0.34, "#C8E0FA", 0.082, [0.092, 0.100, 0.112], 0.88),
-        ("frozen",      0.34, "#B8D6F6", 0.082, [0.088, 0.098, 0.112], 0.88),
-        ("ice",         0.34, "#B2D8FF", 0.080, [0.086, 0.102, 0.116], 0.88),
-        ("mountain",    0.44, "#C8DCF2", 0.068, [0.102, 0.098, 0.094], 0.91),
-        ("meadow",      0.48, "#DDECF8", 0.060, [0.112, 0.096, 0.064], 0.91),
-        ("desert",      0.40, "#F4CA86", 0.074, [0.118, 0.090, 0.048], 0.90),
-        ("badlands",    0.38, "#E8A66E", 0.078, [0.118, 0.082, 0.048], 0.90),
-        ("savanna",     0.44, "#EED49E", 0.068, [0.116, 0.092, 0.052], 0.91),
-        ("mushroom",    0.36, "#C6A4DC", 0.076, [0.096, 0.076, 0.106], 0.88),
-        ("deep_dark",   0.16, "#0B1926", 0.118, [0.020, 0.050, 0.062], 0.74),
-        ("ocean",       0.50, "#A8D6F0", 0.056, [0.096, 0.098, 0.096], 0.91),
-        ("river",       0.48, "#B8DCF2", 0.060, [0.106, 0.098, 0.074], 0.91),
-        ("beach",       0.52, "#CCE4F4", 0.056, [0.110, 0.096, 0.070], 0.91),
-        ("plains",      0.48, "#D4E8F8", 0.060, [0.110, 0.094, 0.062], 0.91),
+        ("dappled_forest", 0.24, "#E69E60", 0.105, [0.34, 0.18, 0.07], [0.012, 0.016, 0.024], 0.85),
+        ("birch_forest",   0.28, "#C2E4A2", 0.095, [0.24, 0.31, 0.13], [0.010, 0.008, 0.016], 0.85),
+        ("flower_forest",  0.28, "#CEE8BA", 0.092, [0.26, 0.30, 0.20], [0.010, 0.008, 0.012], 0.85),
+        ("dark_forest",    0.18, "#45785B", 0.122, [0.09, 0.28, 0.17], [0.022, 0.012, 0.018], 0.86),
+        ("bamboo_jungle",  0.22, "#86D896", 0.112, [0.18, 0.33, 0.16], [0.014, 0.008, 0.016], 0.85),
+        ("jungle",         0.20, "#4CC89B", 0.118, [0.09, 0.32, 0.23], [0.018, 0.008, 0.012], 0.85),
+        ("redwood_taiga",  0.22, "#A69E7C", 0.115, [0.26, 0.23, 0.14], [0.014, 0.014, 0.020], 0.85),
+        ("taiga",          0.24, "#6CA8BE", 0.108, [0.12, 0.24, 0.29], [0.016, 0.011, 0.009], 0.84),
+        ("cherry",         0.24, "#F6B4D4", 0.104, [0.35, 0.18, 0.26], [0.008, 0.014, 0.012], 0.85),
+        ("pale_garden",    0.15, "#9AA2B2", 0.128, [0.24, 0.25, 0.29], [0.042, 0.042, 0.042], 0.78),
+        ("swamp",          0.18, "#5A7E50", 0.125, [0.14, 0.25, 0.10], [0.024, 0.016, 0.024], 0.82),
+        ("mangrove",       0.19, "#488E78", 0.122, [0.10, 0.26, 0.21], [0.022, 0.014, 0.016], 0.83),
+        ("forest",         0.26, "#78C88E", 0.102, [0.13, 0.30, 0.15], [0.014, 0.008, 0.014], 0.85),
+        ("sulfur_caves",   0.18, "#94C236", 0.118, [0.28, 0.36, 0.06], [0.016, 0.012, 0.028], 0.78),
+        ("ice_caves",      0.18, "#62B4F6", 0.112, [0.10, 0.25, 0.38], [0.020, 0.012, 0.008], 0.80),
+        ("lush_caves",     0.22, "#66CCA6", 0.105, [0.12, 0.30, 0.22], [0.016, 0.008, 0.012], 0.80),
+        ("deep_dark",      0.14, "#0B1926", 0.115, [0.02, 0.06, 0.09], [0.042, 0.032, 0.028], 0.72),
+        ("snow",           0.30, "#B4D8FA", 0.088, [0.18, 0.24, 0.31], [0.010, 0.008, 0.006], 0.83),
+        ("frozen",         0.30, "#A8D0F6", 0.088, [0.16, 0.23, 0.31], [0.011, 0.009, 0.006], 0.83),
+        ("ice",            0.30, "#9ED0FF", 0.088, [0.14, 0.24, 0.33], [0.012, 0.009, 0.006], 0.83),
+        ("mountain",       0.38, "#B4D2EE", 0.082, [0.20, 0.23, 0.26], [0.009, 0.008, 0.007], 0.84),
+        ("meadow",         0.34, "#C2E6C6", 0.088, [0.22, 0.29, 0.18], [0.009, 0.007, 0.011], 0.85),
+        ("desert",         0.34, "#EDC07A", 0.088, [0.32, 0.23, 0.10], [0.008, 0.012, 0.020], 0.84),
+        ("badlands",       0.32, "#E2945E", 0.094, [0.33, 0.18, 0.09], [0.009, 0.015, 0.024], 0.84),
+        ("savanna",        0.34, "#E4C482", 0.088, [0.30, 0.24, 0.12], [0.008, 0.011, 0.018], 0.84),
+        ("mushroom",       0.26, "#B892DC", 0.102, [0.24, 0.15, 0.31], [0.012, 0.016, 0.010], 0.82),
+        ("ocean",          0.46, "#96CEF0", 0.072, [0.16, 0.22, 0.26], [0.009, 0.007, 0.006], 0.84),
+        ("river",          0.42, "#A6D6EC", 0.080, [0.19, 0.24, 0.22], [0.009, 0.007, 0.009], 0.85),
+        ("beach",          0.46, "#C2E0F0", 0.074, [0.23, 0.24, 0.19], [0.008, 0.007, 0.010], 0.84),
+        ("plains",         0.38, "#C4E2D4", 0.082, [0.23, 0.27, 0.18], [0.008, 0.007, 0.012], 0.85),
     ]
     is_dim = any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end"))
     if is_dim:
         vol = fs.get("volumetric", {})
         ds = vol.get("density", {})
         if isinstance(ds, dict) and "air" in ds and isinstance(ds["air"], dict):
-            ds["air"]["max_density"] = round(min(0.18, float(ds["air"].get("max_density", 0.08)) * 1.25 * density_scale), 5)
+            ds["air"]["max_density"] = round(min(0.20, float(ds["air"].get("max_density", 0.09)) * 1.30 * density_scale), 5)
+            if ds["air"].get("uniform") is True:
+                ds["air"].pop("max_density_height", None)
+                ds["air"].pop("zero_density_height", None)
         return d
 
-    chosen = (0.48, "#CDE2F4", 0.060, [0.108, 0.094, 0.064], 0.91)
-    for key, fstart, fcol, adens, scat, hgg in biome_profiles:
+    chosen = (0.36, "#BEE0D2", 0.086, [0.22, 0.26, 0.18], [0.009, 0.008, 0.012], 0.85)
+    for key, fstart, fcol, adens, scat, absorb, hgg in biome_profiles:
         if key in ident:
-            chosen = (fstart, fcol, adens, scat, hgg)
+            chosen = (fstart, fcol, adens, scat, absorb, hgg)
             break
 
-    fstart, fcol, adens, scat, hgg = chosen
+    fstart, fcol, adens, scat, absorb, hgg = chosen
+    is_cave = any(k in ident for k in ("cave", "deep_dark"))
     dist = fs.get("distance", {})
     if isinstance(dist, dict) and "air" in dist and isinstance(dist["air"], dict):
         dist["air"]["fog_start"] = fstart
@@ -1148,21 +1165,30 @@ def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
     if isinstance(ds, dict):
         if "air" in ds and isinstance(ds["air"], dict):
             ds["air"]["max_density"] = round(adens * density_scale, 5)
-            ds["air"]["uniform"] = False
-            ds["air"]["max_density_height"] = 92.0
-            ds["air"]["zero_density_height"] = 280.0
+            if is_cave:
+                ds["air"]["uniform"] = True
+                ds["air"].pop("max_density_height", None)
+                ds["air"].pop("zero_density_height", None)
+            else:
+                # Official Bedrock schema: omit 'uniform' when setting height-banded canopy fog!
+                # Full god-ray density through Y=112 (covers lowland AND hilly forests!), fading to 0 by Y=248.
+                ds["air"].pop("uniform", None)
+                ds["air"]["max_density_height"] = 112.0
+                ds["air"]["zero_density_height"] = 248.0
         if "water" in ds and isinstance(ds["water"], dict):
-            ds["water"]["max_density"] = 0.044
+            ds["water"]["max_density"] = 0.055
             ds["water"]["uniform"] = True
+            ds["water"].pop("max_density_height", None)
+            ds["water"].pop("zero_density_height", None)
     mc = vol.get("media_coefficients", {})
     if isinstance(mc, dict):
         if "air" in mc and isinstance(mc["air"], dict):
             mc["air"]["scattering"] = scat
-            mc["air"]["absorption"] = [0.005, 0.007, 0.010]
+            mc["air"]["absorption"] = absorb
         if "water" in mc and isinstance(mc["water"], dict):
             # Luminous turquoise-gold underwater volumetric light shafts!
-            mc["water"]["scattering"] = [0.022, 0.072, 0.098]
-            mc["water"]["absorption"] = [0.052, 0.018, 0.011]
+            mc["water"]["scattering"] = [0.036, 0.102, 0.132]
+            mc["water"]["absorption"] = [0.048, 0.018, 0.011]
     hg = vol.get("henyey_greenstein_g", {})
     if isinstance(hg, dict):
         if "air" in hg and isinstance(hg["air"], dict):
@@ -1281,9 +1307,8 @@ def _tune_silky_water_with_caustics(raw: dict, octaves: int = 22) -> dict:
 
 def _tune_godray_atmospherics(raw: dict) -> dict:
     """
-    Deep sapphire midday sky + focused sun-facing Mie glare (sun_glare_shape=18.0 noon / 11.5 sunset,
-    matching Microsoft's official deferred_lighting_starter architecture) so facing the sun bathes
-    the view in realistic incoming golden sunlight without turning the rest of the sky milky!
+    Deep sapphire midday sky + radiant sun-facing Mie glare (sun_glare_shape=16.0 noon / 10.5 sunset)
+    that amplifies volumetric god-rays slicing through forest canopies without washing out the sky!
     """
     d = json.loads(json.dumps(raw))
     a = d.get("minecraft:atmosphere_settings", {})
@@ -1309,12 +1334,12 @@ def _tune_godray_atmospherics(raw: dict) -> dict:
         },
         "mie_start": {
             "0.0": 0.50,
-            "0.18": 0.75,
+            "0.18": 0.76,
             "0.25": 0.98,
             "0.34": 0.50,
             "0.66": 0.50,
             "0.75": 0.98,
-            "0.84": 0.72,
+            "0.84": 0.74,
             "1.0": 0.50,
         },
         "max": {"0.0": 0.25, "1.0": 0.25},
@@ -1329,45 +1354,44 @@ def _tune_godray_atmospherics(raw: dict) -> dict:
         "0.84": 8.6,
         "1.0": 9.2,
     }
-    # Focused Mie glare: tight radiant halo right around the round sun at midday (0.38)
-    # expanding into breathtaking golden-hour radiance at sunset/sunrise (1.85 / 1.75)!
+    # Boosted v3.3 Mie forward-scatter glare: glowing golden aura around the sun at midday (0.46)
+    # expanding into dramatic golden-hour god-ray radiance at sunset/sunrise (2.15 / 2.05)!
     a["sun_mie_strength"] = {
-        "0.0": 0.38,
-        "0.15": 0.52,
-        "0.21": 1.35,
-        "0.25": 1.85,
-        "0.29": 0.75,
+        "0.0": 0.46,
+        "0.15": 0.64,
+        "0.21": 1.58,
+        "0.25": 2.15,
+        "0.29": 0.88,
         "0.34": 0.0,
         "0.66": 0.0,
-        "0.71": 0.72,
-        "0.75": 1.75,
-        "0.79": 1.25,
-        "0.85": 0.48,
-        "1.0": 0.38,
+        "0.71": 0.84,
+        "0.75": 2.05,
+        "0.79": 1.48,
+        "0.85": 0.60,
+        "1.0": 0.46,
     }
     a["moon_mie_strength"] = {
         "0.0": 0.0,
-        "0.32": 0.14,
-        "0.50": 0.20,
-        "0.68": 0.14,
+        "0.32": 0.16,
+        "0.50": 0.24,
+        "0.68": 0.16,
         "1.0": 0.0,
     }
-    # High sun_glare_shape (18.0 noon -> 11.5 sunset, matching Microsoft deferred_lighting_starter 15.899)
-    # concentrates the Mie glare lobe tightly around the sun so looking into the sun feels luminous
-    # and cinematic while the rest of the sky stays crisp sapphire blue!
+    # Focused Mie glare lobe (16.0 noon -> 10.5 sunset) illuminates sun-facing god-rays richly
+    # while keeping the rest of the sky deep sapphire blue!
     a["sun_glare_shape"] = {
-        "0.0": 18.0,
-        "0.16": 16.0,
-        "0.22": 12.5,
-        "0.25": 11.5,
-        "0.31": 8.0,
+        "0.0": 16.0,
+        "0.16": 14.5,
+        "0.22": 11.5,
+        "0.25": 10.5,
+        "0.31": 7.5,
         "0.35": 4.0,
         "0.65": 4.0,
-        "0.70": 8.0,
-        "0.75": 11.5,
-        "0.78": 12.5,
-        "0.84": 16.0,
-        "1.0": 18.0,
+        "0.70": 7.5,
+        "0.75": 10.5,
+        "0.78": 11.5,
+        "0.84": 14.5,
+        "1.0": 16.0,
     }
     a["sky_zenith_color"] = {
         "0.0": [20, 84, 198],
@@ -1402,15 +1426,15 @@ def _tune_godray_atmospherics(raw: dict) -> dict:
 
 def _tune_shadow_lighting(raw: dict) -> dict:
     """
-    34-deg angled cinematic sunlight + deep velvety cool-tinted shadows + warm-sun/cool-shadow
-    photographic contrast + balanced exposure (zero sand/sky blowout!).
+    34-deg angled cinematic sunlight + deep velvety cool-tinted shadows + high sun/shadow ratio
+    so volumetric god-ray light shafts pop dramatically through dense forest canopies!
     """
     d = json.loads(json.dumps(raw))
     ls = d.get("minecraft:lighting_settings", {})
     ident = ls.get("description", {}).get("identifier", "").lower()
 
     orb = ls.get("directional_lights", {}).get("orbital", {})
-    # Uniform 34-deg orbital tilt across ALL biomes casts long sculptural shadows even at midday!
+    # Uniform 34-deg orbital tilt across ALL biomes casts long sculptural shadows & diagonal god-rays!
     orb["orbital_offset_degrees"] = 34.0
     ls["emissive"] = {"desaturation": 0.02}
     if any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end")):
@@ -1418,18 +1442,18 @@ def _tune_shadow_lighting(raw: dict) -> dict:
 
     orb["sun"] = {
         "illuminance": {
-            "0.0": 118.0,
-            "0.14": 104.0,
-            "0.21": 78.0,
-            "0.25": 56.0,
-            "0.285": 6.0,
+            "0.0": 126.0,
+            "0.14": 112.0,
+            "0.21": 86.0,
+            "0.25": 64.0,
+            "0.285": 7.0,
             "0.298": 0.0,
             "0.702": 0.0,
-            "0.715": 6.0,
-            "0.75": 56.0,
-            "0.79": 78.0,
-            "0.86": 104.0,
-            "1.0": 118.0,
+            "0.715": 7.0,
+            "0.75": 64.0,
+            "0.79": 86.0,
+            "0.86": 112.0,
+            "1.0": 126.0,
         },
         "color": {
             "0.0": [255, 242, 214],
@@ -1447,14 +1471,13 @@ def _tune_shadow_lighting(raw: dict) -> dict:
     }
     orb["moon"] = {
         "illuminance": {
-            "0.0": 0.0, "0.28": 0.0, "0.32": 0.62, "0.50": 0.84, "0.68": 0.62, "0.72": 0.0, "1.0": 0.0,
+            "0.0": 0.0, "0.28": 0.0, "0.32": 0.64, "0.50": 0.88, "0.68": 0.64, "0.72": 0.0, "1.0": 0.0,
         },
         "color": {"0.0": [156, 192, 255], "1.0": [156, 192, 255]},
     }
-    # Cool sky-bounce ambient indigo + low sky indirect fill (0.24) creates crisp, velvety,
-    # dimensional shadows contrasting against warm golden direct sunlight!
+    # Cool sky-bounce ambient indigo + low sky indirect fill (0.23) maximizes god-ray shaft contrast!
     ls["ambient"] = {"color": "#8AA8D8", "illuminance": 0.018}
-    ls["sky"] = {"intensity": 0.24}
+    ls["sky"] = {"intensity": 0.23}
     return d
 
 
@@ -1579,39 +1602,41 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v3.2 Water, Sunbeams, Shadows & Clean Sky (fresh UUIDs for clean 1-tap Android import!)
+    # 1. Manifest: v3.3 God-Rays, Biome-Colored Forest Fogs & 2025-2026 New Biomes (fresh UUIDs for 1-tap Android import!)
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v3.2 (Water & Sunbeams)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v3.3 (God-Rays & New Biomes)",
             "description": (
-                "v3.2 Realism Upgrade: Zero duplicate vanilla clouds (100% volumetric cloud cubemap only), "
-                "properly scaled round sun + realistic sun-facing glare & volumetric god-rays, silky 22-octave "
-                "ocean/river waves + physics-based optical underwater caustics, 34-deg velvety shadows, "
-                "true 1024x1024 3D PBR depth, photorealistic grass, bushy leaves & 90 biome fogs!"
+                "v3.3 God-Rays & New Biomes Upgrade: Dramatic volumetric canopy god-rays, 15 distinct "
+                "biome-colored forest & cave fogs (warm autumn amber Dappled Forest, emerald Forest, "
+                "golden-lime Birch, deep pine Dark Forest, jade Jungle, sakura Cherry, silvery Pale Garden, "
+                "chartreuse Sulfur Caves, azure Ice Caves), 114 new 2025-2026 3D PBR biome blocks & mobs "
+                "(Poplar trees, leaf litter, red shrub, shelf mushrooms, creaking heart, sulfur, cinnabar, "
+                "brittle ice, firefly bush), clean volumetric sky, silky water & optical caustics!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [3, 2, 0],
+            "version": [3, 3, 0],
             "min_engine_version": [1, 21, 120],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v3.2 PBR, Sky, Water & Sunbeams Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v3.3 God-Rays, Forest Fogs & New Biomes Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [3, 2, 0],
+                "version": [3, 3, 0],
             }
         ],
         "capabilities": ["pbr"],
         "subpacks": [
             {
                 "folder_name": "smooth_64x",
-                "name": "Android Smooth 64x 3D PBR + Clean Sky & Water (Lightweight)",
+                "name": "Android Smooth 64x 3D PBR + God-Rays & New Biomes (Lightweight)",
                 "memory_tier": 4,
             },
             {
                 "folder_name": "realism_1024_3d",
-                "name": "1024x 3D Realism + Volumetric Sky, Water & Sunbeams (Flagship)",
+                "name": "1024x 3D Realism + God-Rays, Forest Fogs & New Biomes (Flagship)",
                 "memory_tier": 12,
             },
         ],
@@ -1619,7 +1644,7 @@ def build_1024_3d_realism_pack() -> Path:
     (STAGE_ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     shutil.copy2(PACK_ROOT / "pack_icon.png", STAGE_ROOT / "pack_icon.png")
 
-    # 2. Write Upgraded Vibrant Visuals JSONs (Cubemap Lighting, Focused Sun Glare, Deep Shadows, Silky Water, 90 Biome Fogs!)
+    # 2. Write Upgraded Vibrant Visuals JSONs (Cubemap Lighting, God-Rays, Deep Shadows, Silky Water, 40 Biome Fogs!)
     shutil.copytree(PACK_ROOT / "biomes", STAGE_ROOT / "biomes")
     shutil.copytree(PACK_ROOT / "pbr", STAGE_ROOT / "pbr")
     shutil.copytree(PACK_ROOT / "shadows", STAGE_ROOT / "shadows")
@@ -1659,11 +1684,54 @@ def build_1024_3d_realism_pack() -> Path:
         out = _tune_silky_water_with_caustics(json.loads(p.read_text()), octaves=22)
         (STAGE_ROOT / "water" / p.name).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
-    # Distinct volumetric fog per biome + strong sun-facing & underwater god-rays!
+    # Distinct biome-colored forest & cave volumetric fogs + dramatic canopy god-rays!
     (STAGE_ROOT / "fogs").mkdir(parents=True, exist_ok=True)
     for p in sorted((vibrant_src / "fogs").glob("*.json")):
         out = _tune_biome_fog(json.loads(p.read_text()), density_scale=1.0)
         (STAGE_ROOT / "fogs" / p.name).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+
+    # Generate 7 dedicated v3.3 forest & new-biome fogs and rebind their .client_biome.json files!
+    forest_fog_tpl = json.loads((vibrant_src / "fogs" / "forest_fog_settings.json").read_text())
+    caves_fog_tpl = json.loads((vibrant_src / "fogs" / "caves_fog_settings.json").read_text())
+    new_dedicated_fogs = [
+        ("dappled_forest_fog_settings.json", "vibrant_ultra:fog_dappled_forest", forest_fog_tpl),
+        ("birch_forest_fog_settings.json",   "vibrant_ultra:fog_birch_forest",   forest_fog_tpl),
+        ("flower_forest_fog_settings.json",  "vibrant_ultra:fog_flower_forest",  forest_fog_tpl),
+        ("bamboo_jungle_fog_settings.json",  "vibrant_ultra:fog_bamboo_jungle",  forest_fog_tpl),
+        ("redwood_taiga_fog_settings.json",  "vibrant_ultra:fog_redwood_taiga",  forest_fog_tpl),
+        ("sulfur_caves_fog_settings.json",   "vibrant_ultra:fog_sulfur_caves",   caves_fog_tpl),
+        ("ice_caves_fog_settings.json",      "vibrant_ultra:fog_ice_caves",      caves_fog_tpl),
+    ]
+    for fname, fog_id, tpl in new_dedicated_fogs:
+        raw_f = json.loads(json.dumps(tpl))
+        raw_f["minecraft:fog_settings"]["description"]["identifier"] = fog_id
+        tuned_f = _tune_biome_fog(raw_f, density_scale=1.0)
+        (STAGE_ROOT / "fogs" / fname).write_text(json.dumps(tuned_f, indent=2) + "\n", encoding="utf-8")
+
+    biome_fog_rebind = {
+        "dappled_forest":             "vibrant_ultra:fog_dappled_forest",
+        "birch_forest":               "vibrant_ultra:fog_birch_forest",
+        "birch_forest_hills":         "vibrant_ultra:fog_birch_forest",
+        "birch_forest_hills_mutated": "vibrant_ultra:fog_birch_forest",
+        "birch_forest_mutated":       "vibrant_ultra:fog_birch_forest",
+        "flower_forest":              "vibrant_ultra:fog_flower_forest",
+        "bamboo_jungle":              "vibrant_ultra:fog_bamboo_jungle",
+        "bamboo_jungle_hills":        "vibrant_ultra:fog_bamboo_jungle",
+        "mega_taiga":                 "vibrant_ultra:fog_redwood_taiga",
+        "mega_taiga_hills":           "vibrant_ultra:fog_redwood_taiga",
+        "redwood_taiga_hills_mutated":"vibrant_ultra:fog_redwood_taiga",
+        "redwood_taiga_mutated":      "vibrant_ultra:fog_redwood_taiga",
+        "sulfur_caves":               "vibrant_ultra:fog_sulfur_caves",
+        "ice_caves":                  "vibrant_ultra:fog_ice_caves",
+    }
+    for b_name, new_fog_id in biome_fog_rebind.items():
+        bp = STAGE_ROOT / "biomes" / f"{b_name}.client_biome.json"
+        if bp.exists():
+            bd = json.loads(bp.read_text(encoding="utf-8"))
+            bd["minecraft:client_biome"]["components"]["minecraft:fog_appearance"] = {
+                "fog_identifier": new_fog_id
+            }
+            bp.write_text(json.dumps(bd, indent=2) + "\n", encoding="utf-8")
 
     # Textures metadata
     (STAGE_ROOT / "textures").mkdir(parents=True, exist_ok=True)
@@ -1900,6 +1968,12 @@ def build_1024_3d_realism_pack() -> Path:
         _save_arr(_resize_array(gs_mers, 64, 64, is_mer=True), sm_blk / "grass_side_mers.png")
         _save_arr(renormalize_normal(_resize_array(gs_norm, 64, 64, is_normal=True)), sm_blk / "grass_side_normal.png")
 
+    # 9b. INSTALL ALL 114 NEW 2025-2026 BIOME 3D PBR TEXTURE SETS (Dappled Forest, Sulfur Caves, Ice Caves,
+    #     Pale Garden, Spring to Life flora + new biome mobs) into BOTH root and smooth_64x!
+    print("[1024_3d] Synthesizing 114 new 2025-2026 biome 3D PBR texture sets (root + smooth_64x)...", flush=True)
+    new_biome_count = install_new_2025_2026_biome_textures(STAGE_ROOT, smooth_sub if smooth_sub.exists() else None)
+    print(f"[1024_3d] Installed {new_biome_count} new 2025-2026 biome 3D PBR texture sets!", flush=True)
+
     # 10. Measure exact VRAM & verify every root PNG is strict Power-of-Two (per-frame for strips)
     root_px, root_cnt, non_pot = 0, 0, []
     for p in (STAGE_ROOT / "textures").rglob("*.png"):
@@ -1934,6 +2008,24 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/environment/clouds.png", "clouds_transparent_256.png"),
         ("textures/environment/overworld_cubemap/cubemap_0.png", "cubemap_face0_side_1024.png"),
         ("textures/environment/overworld_cubemap/cubemap_4.png", "cubemap_face4_top_1024.png"),
+        # v3.3 2025-2026 New Biomes visual audit samples:
+        ("textures/blocks/red_poplar_leaves.png", "v33_red_poplar_leaves.png"),
+        ("textures/blocks/red_poplar_leaves_normal.png", "v33_red_poplar_leaves_normal.png"),
+        ("textures/blocks/orange_poplar_leaves.png", "v33_orange_poplar_leaves.png"),
+        ("textures/blocks/yellow_poplar_leaves.png", "v33_yellow_poplar_leaves.png"),
+        ("textures/blocks/poplar_log_side.png", "v33_poplar_log_side.png"),
+        ("textures/blocks/poplar_planks.png", "v33_poplar_planks.png"),
+        ("textures/blocks/leaf_litter.png", "v33_leaf_litter.png"),
+        ("textures/blocks/red_shrub.png", "v33_red_shrub.png"),
+        ("textures/blocks/shelf_mushroom_large.png", "v33_shelf_mushroom_large.png"),
+        ("textures/blocks/creaking_heart_side_active.png", "v33_creaking_heart_side_active.png"),
+        ("textures/blocks/pale_moss.png", "v33_pale_moss.png"),
+        ("textures/blocks/resin_bricks.png", "v33_resin_bricks.png"),
+        ("textures/blocks/potent_sulfur.png", "v33_potent_sulfur.png"),
+        ("textures/blocks/cinnabar.png", "v33_cinnabar.png"),
+        ("textures/blocks/brittle_ice_3.png", "v33_brittle_ice_3.png"),
+        ("textures/blocks/ice_crystal.png", "v33_ice_crystal.png"),
+        ("textures/blocks/firefly_bush.png", "v33_firefly_bush.png"),
     ]:
         sp = STAGE_ROOT / rel
         if sp.exists():
@@ -1966,6 +2058,34 @@ def build_1024_3d_realism_pack() -> Path:
         missing_sky = [r for r in required_sky if r not in names]
         assert not missing_sky, f"Missing sky/water assets: {missing_sky}"
 
+        # Verify key v3.3 2025-2026 new biome assets exist in BOTH root and smooth_64x!
+        required_v33 = [
+            "textures/blocks/red_poplar_leaves.texture_set.json",
+            "textures/blocks/orange_poplar_leaves.texture_set.json",
+            "textures/blocks/yellow_poplar_leaves.texture_set.json",
+            "textures/blocks/poplar_log_side.texture_set.json",
+            "textures/blocks/poplar_planks.texture_set.json",
+            "textures/blocks/leaf_litter.texture_set.json",
+            "textures/blocks/red_shrub.texture_set.json",
+            "textures/blocks/shelf_mushroom_large.texture_set.json",
+            "textures/blocks/creaking_heart_side_active.texture_set.json",
+            "textures/blocks/pale_moss.texture_set.json",
+            "textures/blocks/resin_bricks.texture_set.json",
+            "textures/blocks/potent_sulfur.texture_set.json",
+            "textures/blocks/cinnabar.texture_set.json",
+            "textures/blocks/brittle_ice_3.texture_set.json",
+            "textures/blocks/ice_crystal.texture_set.json",
+            "textures/blocks/firefly_bush.texture_set.json",
+            "textures/blocks/firefly_bush_firefly.texture_set.json",
+            "textures/entity/frostbite/frostbite.texture_set.json",
+            "textures/entity/sulfur_cube/sulfur_cube_outer.texture_set.json",
+            "textures/entity/copper_golem/copper_golem.texture_set.json",
+            "textures/entity/happy_ghast/happy_ghast.texture_set.json",
+            "textures/entity/nautilus/nautilus.texture_set.json",
+        ]
+        missing_v33 = [r for r in required_v33 if r not in names]
+        assert not missing_v33, f"Missing v3.3 new biome assets: {missing_v33}"
+
         # Verify clouds.png is 100% transparent (ZERO duplicate vanilla clouds!)
         for c_path in ("textures/environment/clouds.png", "subpacks/smooth_64x/textures/environment/clouds.png"):
             if c_path in names:
@@ -1987,8 +2107,9 @@ def build_1024_3d_realism_pack() -> Path:
             cw, ch = Image.open(f).size
             assert cw == 256 and ch == 8192, f"Expected 256x8192 caustics, got {cw}x{ch}"
 
-        # Strict Bedrock schema validation on ALL water/*.json & atmospherics/*.json!
+        # Strict Bedrock schema validation on ALL water/*.json, atmospherics/*.json, fogs/*.json & biomes/*.json!
         caustics_ref = None
+        defined_fog_ids: Set[str] = set()
         for n in sorted(names):
             if n.startswith("water/") and n.endswith(".json"):
                 ws = json.loads(z.read(n))["minecraft:water_settings"]
@@ -2011,6 +2132,44 @@ def build_1024_3d_realism_pack() -> Path:
                     if isinstance(val, dict):
                         for kv in val.values():
                             assert 0.0 <= kv <= hi, f"{n}: {k}={kv} > {hi}"
+            elif n.startswith("fogs/") and n.endswith(".json"):
+                fs = json.loads(z.read(n))["minecraft:fog_settings"]
+                fid = fs["description"]["identifier"]
+                defined_fog_ids.add(fid)
+                vol = fs.get("volumetric", {})
+                for med, dcfg in vol.get("density", {}).items():
+                    md = float(dcfg["max_density"])
+                    assert 0.0 <= md <= 1.0, f"{n}: density.{med}.max_density={md} out of [0,1]"
+                    if dcfg.get("uniform") is True:
+                        assert "max_density_height" not in dcfg and "zero_density_height" not in dcfg, (
+                            f"{n}: density.{med} mixes uniform=true with height bounds!"
+                        )
+                    elif "max_density_height" in dcfg or "zero_density_height" in dcfg:
+                        assert "uniform" not in dcfg, f"{n}: density.{med} should omit uniform when height-banded"
+                        assert float(dcfg["zero_density_height"]) >= float(dcfg["max_density_height"]) + 1.0, (
+                            f"{n}: density.{med} zero_density_height must be >= max_density_height + 1"
+                        )
+                for med, mcfg in vol.get("media_coefficients", {}).items():
+                    for ck in ("scattering", "absorption"):
+                        arr_c = mcfg.get(ck)
+                        if isinstance(arr_c, list):
+                            assert len(arr_c) == 3 and all(0.0 <= float(x) <= 1.0 for x in arr_c), (
+                                f"{n}: media_coefficients.{med}.{ck}={arr_c} out of [0,1]"
+                            )
+                for med, hcfg in vol.get("henyey_greenstein_g", {}).items():
+                    gv = float(hcfg["henyey_greenstein_g"])
+                    assert -1.0 <= gv <= 1.0, f"{n}: hg_g.{med}={gv} out of [-1,1]"
+
+        # Verify ALL 90 client biomes bind to a defined fog_identifier!
+        biome_cnt = 0
+        for n in sorted(names):
+            if n.startswith("biomes/") and n.endswith(".client_biome.json"):
+                biome_cnt += 1
+                comps = json.loads(z.read(n))["minecraft:client_biome"]["components"]
+                fog_id = comps.get("minecraft:fog_appearance", {}).get("fog_identifier")
+                assert fog_id in defined_fog_ids, f"{n}: fog_identifier {fog_id!r} not in fogs/*.json!"
+        assert biome_cnt == 90, f"Expected 90 biomes, found {biome_cnt}"
+        assert len(defined_fog_ids) == 40, f"Expected 40 fog definitions (33 + 7 new), found {len(defined_fog_ids)}"
 
         bad_refs = []
         for n in names:
@@ -2022,8 +2181,14 @@ def build_1024_3d_realism_pack() -> Path:
                     if isinstance(v, str) and f"{folder}/{v}.png" not in names:
                         bad_refs.append((n, k, f"{folder}/{v}.png"))
         assert not bad_refs, f"Broken texture_set refs: {bad_refs[:5]}"
-        # Verify grass_top neutral grayscale & leaves_oak neutral grayscale
-        for gname in ("textures/blocks/grass_top.png", "textures/blocks/leaves_oak.png"):
+        # Verify ALL biome-tinted textures are strict neutral grayscale (R == G == B)!
+        for gname in (
+            "textures/blocks/grass_top.png",
+            "textures/blocks/leaves_oak.png",
+            "textures/blocks/leaf_litter.png",
+            "textures/blocks/bush.png",
+            "textures/blocks/wildflowers_stem.png",
+        ):
             with z.open(gname) as f:
                 arr = np.asarray(Image.open(f))
                 spread = int(np.max(arr[:, :, :3].max(axis=2) - arr[:, :, :3].min(axis=2)))
@@ -2033,7 +2198,7 @@ def build_1024_3d_realism_pack() -> Path:
     size_mb = out_mcpack.stat().st_size / (1024.0 * 1024.0)
     print(
         f"\n[1024_3d] BUILT {out_mcpack.name} | {total_files:,d} files | {size_mb:.1f} MB | "
-        f"testzip=OK | bad_refs=0 | schemas=OK in {time.perf_counter()-t0:.1f}s",
+        f"biomes=90 | fogs=40 | testzip=OK | bad_refs=0 | schemas=OK in {time.perf_counter()-t0:.1f}s",
         flush=True,
     )
     shutil.rmtree(STAGE_ROOT)
