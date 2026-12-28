@@ -1,26 +1,25 @@
 """
-build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.4 God-Rays, Grass, Caustics & 5 Reflections):
-Engineered specifically for high-end Android phones delivering TRUE 1024x1024 3D PBR + ALL v3.4 upgrades:
+build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.5 Sway, 1024 Gear, Java Nether & Galaxy End):
+Engineered specifically for high-end Android phones delivering TRUE 1024x1024 3D PBR + ALL v3.5 upgrades:
 
-  1. TRUE VISIBLE VOLUMETRIC GOD-RAYS (7x-9x brighter sunbeams slicing through trees all day!):
-     - Zero light-killing volumetric absorption (albedo=1.0), high forward-scattering HG g=0.91-0.93,
-       strong luminous biome-colored scattering (0.55..0.95) & max_density (0.16..0.24) over full
-       hilly-forest height band (Y=128..260) -> dramatic golden shafts toward sun, crystal clear away!
-     - 44-deg angled orbital sunlight + boosted sun illuminance (165 lux noon) vs deep cool shadows
-       (sky 0.20) + radiant Mie glare halo (sun_mie_strength 0.85..3.40) so god-rays POP all day!
-  2. COMPLETE PHOTOREALISTIC GRASS OVERHAUL (Terrain + ALL Standing Grass & Ferns!):
-     - Velvety wind-swept 1024x1024 grass_top (strict neutral grayscale, zero noisy white speckles!)
-     - Natural draping 1024x1024 grass_side (exact Bedrock RGBA tint-mask alpha: hanging blades over soil!)
-     - Razor-sharp 1024x1024 arching botanical blades for tallgrass, seamless 2-block double_plant_grass,
-       feathery pinnate ferns & golden dry grass (eliminates blobby 16px-upscaled grass silhouettes!)
-  3. NON-REPETITIVE MULTI-SCALE OPTICAL UNDERWATER CAUSTICS:
-     - caustics.scale = 0.14 (~7x7 blocks = 49 sq blocks per tile!) + 18-wave multi-angle optical
-       refraction with Reinhard peak roll-off & subtle RGB prism dispersion -> zero repeating grid!
-  4. 5 DISTINCT PHYSICALLY REALISTIC PBR REFLECTION TYPES (Vibrant Visuals SSR + IBL + Sun Specular):
-     - Type 1: Mirror & Brushed Colored Metals | Type 2: Crisp Crystal/Glass/Ice Fresnel
-     - Type 3: Mirror Rippling Water + Wet-Puddle Shore/Cave Stone | Type 4: Honed Stone/Glaze & Satin Wood
-     - Type 5: Botanical Waxy Leaf Cuticle & Morning Dewdrop Sheen + boosted IBL cubemap & pbr/global.json!
-  5. FULL 2025-2026 NEW BIOME 3D PBR TEXTURES (114 sets) + 15 BIOME-COLORED FOREST & CAVE FOGS!
+  1. BALANCED LIGHTER FOG & ULTRA-CLEAR LATE-MORNING TO NOON SKY:
+     - Trimmed Overworld volumetric density (~35% lighter) + pushed distance fog_start far back (0.46..0.65)
+     - Tightened midday sun Mie glare (0.85 -> 0.14, sun_glare_shape 11 -> 24) & balanced noon lux (118)
+       so late morning through noon is crystal clear with minimal haze, while golden morning & afternoon
+       deliver crisp diagonal volumetric god-rays (0 absorption, HG g=0.935, 44-deg angled sun)!
+  2. ANIMATED WAVING GRASS + COMPLETE PHOTOREALISTIC AQUATIC PLANTS SUITE:
+     - 16-frame smooth cantilever wind-sway flipbooks (256x4096, blend_frames: true) for tallgrass,
+       continuous 2-block double_plant_grass, fern, double_plant_fern, short/tall_dry_grass!
+     - Photorealistic animated underwater seagrass, doubletall seagrass a/b, giant kelp (a/b/c/d, top,
+       top_bulb with golden bladders), all 5 living/dead corals (plants/fans/blocks), sea pickle & waterlily!
+  3. ALL SWORDS & ALL ARMOR AT FULL 1024x 3D PBR:
+     - All 7 swords (1024x1024), all 26 wearable armor models (1024x512 adult, 1024x1024 baby — preserving
+       exact Mojang UV islands & dyeable leather alpha!), and all 31 armor inventory icons (1024x1024)!
+  4. JAVA-STYLE NETHER (5 Biomes) & COSMIC REALISTIC GALAXY THE END:
+     - Authentic Java fixed-distance Nether fog + moody 20-24 lux cavernous lighting + 0.0 emissive desat!
+     - 1024x1024 Hubble deep-space Galaxy end_sky + 512x512 live animated Spiral Galaxy Quasar end_flash +
+       clear unobstructed End sky fog (fog_start=0.86) + sweeping cosmic violet volumetric light shafts!
+  5. 5 DISTINCT PBR REFLECTION TYPES (429+ blocks) + NON-REPETITIVE 7x7 CAUSTICS + 114 NEW BIOME SETS!
 """
 
 from __future__ import annotations
@@ -39,21 +38,24 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from generator.core.noise import domain_warp_fbm, fbm, normalize01, smoothstep
 from generator.core.pbr import _resize_array, height_to_normal, pack_mer, renormalize_normal
+from generator.preview.aquatic_and_swaying_v35 import install_aquatic_and_swaying_v35
+from generator.preview.dimensions_nether_end_v35 import install_nether_java_and_end_galaxy_v35
 from generator.preview.new_biomes_pbr import install_new_2025_2026_biome_textures
 from generator.preview.realism_v34_upgrades import (
     apply_5type_reflections_pass,
     generate_organic_multiscale_caustics,
     install_photorealistic_grass_suite,
 )
+from generator.preview.weapons_armor_1024_v35 import install_swords_and_armor_1024
 
 PROJECT_ROOT = Path("/home/antigravity/vibrant_ultra_pack")
 PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.4 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "c48e2b71-9a53-4f18-b26d-3e91a7c450f2"
-REALISM_MODULE_UUID = "8d3a6f14-2c7b-4e95-8a42-6f10b9e341c8"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.5 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "e72f9c4a-5b81-4d3e-9a14-6c82d5e704b3"
+REALISM_MODULE_UUID = "3a91d6e8-4f25-4c7a-8b63-1e49a8f2c5d7"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -1089,66 +1091,57 @@ def _boost_normal_3d(norm_u8: np.ndarray, boost: float = 1.75) -> np.ndarray:
 
 def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
     """
-    v3.4 TRUE VISIBLE VOLUMETRIC GOD-RAYS + 15 Unmistakable Biome-Colored Forest & Cave Fogs!
-    - ZERO light-killing volumetric absorption ([0.0, 0.0, 0.0]) in sunlit Overworld biomes ->
-      100% single-scattering albedo so EVERY scattered photon builds bright visible light shafts!
-    - High forward-scattering Henyey-Greenstein (g=0.91-0.93 in forests, 0.88 underwater) paired
-      with high luminous biome-tinted scattering ([0.55..0.95]) and boosted max_density (0.16..0.24):
-      delivers 7x-9x BRIGHTER blazing sunbeams slicing through trees toward the sun while keeping
-      off-axis views crystal clear with ZERO milky washout (P_HG(90 deg, g=0.92) ~ 0.005)!
-    - Full hilly-forest canopy band (max_density_height=128.0, zero_density_height=260.0, omitting
-      'uniform' per official Bedrock schema) so mountain forests like Dappled Forest get 100% shafts!
+    v3.5 LIGHTER, CLEANER BIOME FOG + RAZOR-SHARP VOLUMETRIC GOD-RAYS!
+    - Trimmed Overworld volumetric max_density ~35% (0.072..0.148) & pushed distance fog_start far
+      back (0.46..0.65) so mountain ridges & valleys stay rich and clear instead of hazy!
+    - Tighter forward-scattering Henyey-Greenstein (g=0.935 in sunlit forests) keeps off-axis air
+      virtually crystal clear while still carving vivid sunlit volumetric shafts through tree canopies!
+    - Zero light-killing absorption ([0.0, 0.0, 0.0]) in sunlit Overworld biomes so shafts stay pure.
     """
     d = json.loads(json.dumps(raw))
     fs = d.get("minecraft:fog_settings", {})
     ident = fs.get("description", {}).get("identifier", "").lower()
 
-    # Curated v3.4 biome-matched forest & cave mist + BLAZING GOD-RAY profiles:
+    # Curated v3.5 cleaner biome-matched forest & cave mist + razor-sharp god-ray profiles:
     # (key, fog_start, fog_color, air_density, scattering_rgb, absorption_rgb, hg_g)
     biome_profiles = [
-        ("dappled_forest", 0.24, "#E69E60", 0.210, [0.95, 0.60, 0.24], [0.0, 0.0, 0.0], 0.92),
-        ("birch_forest",   0.28, "#C2E4A2", 0.185, [0.76, 0.92, 0.44], [0.0, 0.0, 0.0], 0.92),
-        ("flower_forest",  0.28, "#CEE8BA", 0.175, [0.84, 0.90, 0.62], [0.0, 0.0, 0.0], 0.92),
-        ("dark_forest",    0.18, "#45785B", 0.235, [0.36, 0.86, 0.56], [0.0, 0.0, 0.0], 0.93),
-        ("bamboo_jungle",  0.22, "#86D896", 0.215, [0.58, 0.94, 0.50], [0.0, 0.0, 0.0], 0.92),
-        ("jungle",         0.20, "#4CC89B", 0.225, [0.36, 0.92, 0.68], [0.0, 0.0, 0.0], 0.92),
-        ("redwood_taiga",  0.22, "#A69E7C", 0.220, [0.86, 0.74, 0.46], [0.0, 0.0, 0.0], 0.92),
-        ("taiga",          0.24, "#6CA8BE", 0.200, [0.46, 0.76, 0.92], [0.0, 0.0, 0.0], 0.91),
-        ("cherry",         0.24, "#F6B4D4", 0.195, [0.96, 0.58, 0.78], [0.0, 0.0, 0.0], 0.92),
-        ("pale_garden",    0.15, "#9AA2B2", 0.240, [0.68, 0.72, 0.80], [0.02, 0.02, 0.02], 0.88),
-        ("swamp",          0.18, "#5A7E50", 0.230, [0.54, 0.84, 0.36], [0.006, 0.004, 0.008], 0.90),
-        ("mangrove",       0.19, "#488E78", 0.225, [0.40, 0.86, 0.68], [0.005, 0.003, 0.005], 0.91),
-        ("forest",         0.26, "#78C88E", 0.205, [0.52, 0.92, 0.54], [0.0, 0.0, 0.0], 0.92),
-        ("sulfur_caves",   0.18, "#94C236", 0.185, [0.68, 0.86, 0.16], [0.014, 0.010, 0.024], 0.84),
-        ("ice_caves",      0.18, "#62B4F6", 0.175, [0.30, 0.68, 0.96], [0.014, 0.008, 0.004], 0.86),
-        ("lush_caves",     0.22, "#66CCA6", 0.170, [0.38, 0.86, 0.64], [0.010, 0.005, 0.008], 0.86),
-        ("deep_dark",      0.14, "#0B1926", 0.130, [0.05, 0.14, 0.20], [0.042, 0.032, 0.028], 0.76),
-        ("snow",           0.30, "#B4D8FA", 0.155, [0.58, 0.74, 0.92], [0.0, 0.0, 0.0], 0.91),
-        ("frozen",         0.30, "#A8D0F6", 0.155, [0.54, 0.72, 0.92], [0.0, 0.0, 0.0], 0.91),
-        ("ice",            0.30, "#9ED0FF", 0.155, [0.48, 0.74, 0.95], [0.0, 0.0, 0.0], 0.91),
-        ("mountain",       0.38, "#B4D2EE", 0.150, [0.68, 0.78, 0.88], [0.0, 0.0, 0.0], 0.92),
-        ("meadow",         0.34, "#C2E6C6", 0.165, [0.74, 0.90, 0.60], [0.0, 0.0, 0.0], 0.92),
-        ("desert",         0.34, "#EDC07A", 0.165, [0.94, 0.70, 0.34], [0.0, 0.0, 0.0], 0.91),
-        ("badlands",       0.32, "#E2945E", 0.175, [0.94, 0.56, 0.28], [0.0, 0.0, 0.0], 0.91),
-        ("savanna",        0.34, "#E4C482", 0.165, [0.92, 0.74, 0.38], [0.0, 0.0, 0.0], 0.92),
-        ("mushroom",       0.26, "#B892DC", 0.185, [0.74, 0.48, 0.92], [0.0, 0.0, 0.0], 0.90),
-        ("ocean",          0.46, "#96CEF0", 0.135, [0.54, 0.74, 0.88], [0.0, 0.0, 0.0], 0.91),
-        ("river",          0.42, "#A6D6EC", 0.150, [0.66, 0.82, 0.78], [0.0, 0.0, 0.0], 0.92),
-        ("beach",          0.46, "#C2E0F0", 0.140, [0.78, 0.82, 0.68], [0.0, 0.0, 0.0], 0.91),
-        ("plains",         0.38, "#C4E2D4", 0.160, [0.78, 0.86, 0.60], [0.0, 0.0, 0.0], 0.92),
+        ("dappled_forest", 0.46, "#E69E60", 0.130, [0.78, 0.48, 0.20], [0.0, 0.0, 0.0], 0.935),
+        ("birch_forest",   0.52, "#C2E4A2", 0.112, [0.64, 0.78, 0.38], [0.0, 0.0, 0.0], 0.935),
+        ("flower_forest",  0.54, "#CEE8BA", 0.105, [0.70, 0.76, 0.52], [0.0, 0.0, 0.0], 0.935),
+        ("dark_forest",    0.38, "#45785B", 0.148, [0.30, 0.72, 0.46], [0.0, 0.0, 0.0], 0.940),
+        ("bamboo_jungle",  0.44, "#86D896", 0.132, [0.48, 0.78, 0.42], [0.0, 0.0, 0.0], 0.935),
+        ("jungle",         0.42, "#4CC89B", 0.140, [0.30, 0.76, 0.56], [0.0, 0.0, 0.0], 0.935),
+        ("redwood_taiga",  0.44, "#A69E7C", 0.135, [0.72, 0.62, 0.38], [0.0, 0.0, 0.0], 0.935),
+        ("taiga",          0.48, "#6CA8BE", 0.120, [0.38, 0.64, 0.78], [0.0, 0.0, 0.0], 0.930),
+        ("cherry",         0.50, "#F6B4D4", 0.118, [0.80, 0.48, 0.66], [0.0, 0.0, 0.0], 0.935),
+        ("pale_garden",    0.26, "#9AA2B2", 0.168, [0.58, 0.62, 0.70], [0.014, 0.014, 0.014], 0.90),
+        ("swamp",          0.34, "#5A7E50", 0.152, [0.44, 0.70, 0.30], [0.004, 0.003, 0.006], 0.92),
+        ("mangrove",       0.36, "#488E78", 0.148, [0.34, 0.72, 0.56], [0.004, 0.002, 0.004], 0.92),
+        ("forest",         0.48, "#78C88E", 0.125, [0.44, 0.78, 0.46], [0.0, 0.0, 0.0], 0.935),
+        ("sulfur_caves",   0.24, "#94C236", 0.145, [0.60, 0.76, 0.14], [0.010, 0.008, 0.018], 0.85),
+        ("ice_caves",      0.24, "#62B4F6", 0.138, [0.26, 0.60, 0.86], [0.010, 0.006, 0.003], 0.87),
+        ("lush_caves",     0.28, "#66CCA6", 0.132, [0.34, 0.76, 0.56], [0.008, 0.004, 0.006], 0.87),
+        ("deep_dark",      0.16, "#0B1926", 0.115, [0.05, 0.14, 0.20], [0.036, 0.028, 0.024], 0.78),
+        ("snow",           0.54, "#B4D8FA", 0.092, [0.48, 0.62, 0.78], [0.0, 0.0, 0.0], 0.930),
+        ("frozen",         0.54, "#A8D0F6", 0.092, [0.44, 0.60, 0.78], [0.0, 0.0, 0.0], 0.930),
+        ("ice",            0.54, "#9ED0FF", 0.092, [0.40, 0.62, 0.80], [0.0, 0.0, 0.0], 0.930),
+        ("mountain",       0.60, "#B4D2EE", 0.080, [0.56, 0.66, 0.76], [0.0, 0.0, 0.0], 0.935),
+        ("meadow",         0.56, "#C2E6C6", 0.092, [0.62, 0.76, 0.50], [0.0, 0.0, 0.0], 0.935),
+        ("desert",         0.56, "#EDC07A", 0.094, [0.78, 0.58, 0.28], [0.0, 0.0, 0.0], 0.930),
+        ("badlands",       0.54, "#E2945E", 0.102, [0.78, 0.46, 0.24], [0.0, 0.0, 0.0], 0.930),
+        ("savanna",        0.56, "#E4C482", 0.094, [0.76, 0.62, 0.32], [0.0, 0.0, 0.0], 0.935),
+        ("mushroom",       0.46, "#B892DC", 0.112, [0.62, 0.40, 0.78], [0.0, 0.0, 0.0], 0.920),
+        ("ocean",          0.65, "#96CEF0", 0.072, [0.44, 0.62, 0.76], [0.0, 0.0, 0.0], 0.930),
+        ("river",          0.60, "#A6D6EC", 0.085, [0.54, 0.68, 0.66], [0.0, 0.0, 0.0], 0.935),
+        ("beach",          0.64, "#C2E0F0", 0.078, [0.64, 0.68, 0.56], [0.0, 0.0, 0.0], 0.930),
+        ("plains",         0.58, "#C4E2D4", 0.082, [0.64, 0.72, 0.50], [0.0, 0.0, 0.0], 0.935),
     ]
     is_dim = any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end"))
     if is_dim:
-        vol = fs.get("volumetric", {})
-        ds = vol.get("density", {})
-        if isinstance(ds, dict) and "air" in ds and isinstance(ds["air"], dict):
-            ds["air"]["max_density"] = round(min(0.24, float(ds["air"].get("max_density", 0.09)) * 1.40 * density_scale), 5)
-            if ds["air"].get("uniform") is True:
-                ds["air"].pop("max_density_height", None)
-                ds["air"].pop("zero_density_height", None)
+        # Nether & End fogs are authored directly by install_nether_java_and_end_galaxy_v35!
         return d
 
-    chosen = (0.36, "#BEE0D2", 0.165, [0.76, 0.86, 0.62], [0.0, 0.0, 0.0], 0.92)
+    chosen = (0.56, "#BEE0D2", 0.090, [0.62, 0.72, 0.52], [0.0, 0.0, 0.0], 0.935)
     for key, fstart, fcol, adens, scat, absorb, hgg in biome_profiles:
         if key in ident:
             chosen = (fstart, fcol, adens, scat, absorb, hgg)
@@ -1173,13 +1166,12 @@ def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
                 ds["air"].pop("zero_density_height", None)
             else:
                 # Official Bedrock schema: omit 'uniform' when setting height-banded canopy fog!
-                # Full god-ray density through Y=128 (covers lowland AND tall mountain forests!), fading cleanly by Y=260.
                 ds["air"].pop("uniform", None)
-                ds["air"]["max_density_height"] = 128.0
-                ds["air"]["zero_density_height"] = 260.0
+                ds["air"]["max_density_height"] = 112.0
+                ds["air"]["zero_density_height"] = 230.0
         if "water" in ds and isinstance(ds["water"], dict):
-            # Luminous turquoise-gold underwater god-rays piercing down to the ocean/riverbed!
-            ds["water"]["max_density"] = 0.115
+            # Crystal-clear turquoise-gold underwater god-rays piercing down to the seabed!
+            ds["water"]["max_density"] = 0.105
             ds["water"]["uniform"] = True
             ds["water"].pop("max_density_height", None)
             ds["water"].pop("zero_density_height", None)
@@ -1189,8 +1181,8 @@ def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
             mc["air"]["scattering"] = scat
             mc["air"]["absorption"] = absorb
         if "water" in mc and isinstance(mc["water"], dict):
-            mc["water"]["scattering"] = [0.062, 0.185, 0.240]
-            mc["water"]["absorption"] = [0.024, 0.008, 0.005]
+            mc["water"]["scattering"] = [0.058, 0.175, 0.230]
+            mc["water"]["absorption"] = [0.022, 0.008, 0.005]
     hg = vol.get("henyey_greenstein_g", {})
     if isinstance(hg, dict):
         if "air" in hg and isinstance(hg["air"], dict):
@@ -1203,8 +1195,7 @@ def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
 def _tune_silky_water_with_caustics(raw: dict, octaves: int = 22) -> dict:
     """
     Schema-validated silky multi-octave ocean & river waves + NON-REPETITIVE wide-area optical caustics!
-    v3.4 FIX: Lowered caustics.scale from 0.68 -> 0.14 (Bedrock scales inversely: 0.14 stretches ONE
-    multi-scale optical tile across ~7x7 blocks = 49 sq blocks!), eliminating block-by-block repetition!
+    caustics.scale = 0.14 stretches ONE multi-scale optical tile across ~7x7 blocks = 49 sq blocks!
     All parameters strictly within Bedrock 1.21.120+ schema bounds and caustics identical across all biomes.
     """
     d = json.loads(json.dumps(raw))
@@ -1294,7 +1285,6 @@ def _tune_silky_water_with_caustics(raw: dict, octaves: int = 22) -> dict:
         }
 
     # Wide-area (scale=0.14 -> ~7x7 blocks per tile!), luminous (power=2.6), smooth (0.065s/frame) caustics!
-    # Strictly identical across ALL biomes (Bedrock non-blending invariant!).
     ws["caustics"] = {
         "enabled": True,
         "frame_length": 0.065,
@@ -1307,67 +1297,72 @@ def _tune_silky_water_with_caustics(raw: dict, octaves: int = 22) -> dict:
 
 def _tune_godray_atmospherics(raw: dict) -> dict:
     """
-    Deep sapphire midday sky + blazing sun-facing Mie forward-scatter glare (sun_mie_strength
-    0.85 noon -> 3.40 sunset, sun_glare_shape 11.0 noon -> 7.5 sunset) amplifying volumetric
-    god-rays whenever looking toward the sun through forest trees!
+    v3.5 CRYSTAL-CLEAR LATE-MORNING TO NOON SKY + RADIANT GOLDEN-HOUR GOD-RAYS!
+    - Midday & late-morning (0.86..1.0 / 0.0..0.14): sun_mie_strength dropped to 0.14..0.22 and
+      sun_glare_shape tightened to 24.0 -> completely eliminates oversized midday milky haze!
+    - Sunrise (0.75) & Golden Sunset (0.25): rich warm golden Mie glow (2.75 / 3.05, shape 8.0)
+      so dramatic crepuscular rays bloom across forest canopies when the sun is low!
     """
     d = json.loads(json.dumps(raw))
     a = d.get("minecraft:atmosphere_settings", {})
     ident = a.get("description", {}).get("identifier", "").lower()
-    if "end" in ident:
-        a["rayleigh_strength"] = {"0.0": 11.0, "1.0": 11.0}
-        return d
-    if any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt")):
+    if any(k in ident for k in ("end", "nether", "crimson", "warped", "soulsand", "basalt")):
         return d
 
     a["horizon_blend_stops"] = {
         "min": {"0.0": 0.0, "1.0": 0.0},
         "start": {
-            "0.0": 0.72,
-            "0.18": 0.56,
+            "0.0": 0.84,
+            "0.12": 0.78,
+            "0.20": 0.54,
             "0.25": 0.38,
             "0.33": 0.26,
             "0.50": 0.26,
             "0.75": 0.36,
-            "0.84": 0.62,
-            "1.0": 0.72,
+            "0.82": 0.64,
+            "0.88": 0.78,
+            "1.0": 0.84,
         },
         "mie_start": {
-            "0.0": 0.50,
-            "0.18": 0.78,
+            "0.0": 0.30,
+            "0.12": 0.40,
+            "0.20": 0.80,
             "0.25": 0.98,
             "0.34": 0.50,
             "0.66": 0.50,
             "0.75": 0.98,
-            "0.84": 0.76,
-            "1.0": 0.50,
+            "0.82": 0.76,
+            "0.88": 0.40,
+            "1.0": 0.30,
         },
         "max": {"0.0": 0.25, "1.0": 0.25},
     }
     a["rayleigh_strength"] = {
-        "0.0": 9.2,
-        "0.16": 8.6,
+        "0.0": 9.8,
+        "0.14": 9.2,
         "0.25": 5.0,
         "0.35": 3.8,
         "0.65": 3.8,
         "0.75": 5.0,
-        "0.84": 8.6,
-        "1.0": 9.2,
+        "0.86": 9.2,
+        "1.0": 9.8,
     }
-    # Strong v3.4 Mie glare around the sun: warm crepuscular bloom midday (0.85) -> blazing golden hour (3.40/3.20)!
+    # Ultra-clear late-morning to noon (0.14..0.22) -> blazing golden sunrise/sunset (2.75 / 3.05)!
     a["sun_mie_strength"] = {
-        "0.0": 0.85,
-        "0.15": 1.25,
-        "0.21": 2.50,
-        "0.25": 3.40,
-        "0.29": 1.30,
+        "0.0": 0.14,
+        "0.12": 0.22,
+        "0.18": 1.35,
+        "0.22": 2.45,
+        "0.25": 3.05,
+        "0.29": 1.15,
         "0.34": 0.0,
         "0.66": 0.0,
-        "0.71": 1.25,
-        "0.75": 3.20,
-        "0.79": 2.35,
-        "0.85": 1.15,
-        "1.0": 0.85,
+        "0.71": 1.10,
+        "0.75": 2.75,
+        "0.79": 1.95,
+        "0.84": 0.65,
+        "0.88": 0.22,
+        "1.0": 0.14,
     }
     a["moon_mie_strength"] = {
         "0.0": 0.0,
@@ -1376,36 +1371,37 @@ def _tune_godray_atmospherics(raw: dict) -> dict:
         "0.68": 0.22,
         "1.0": 0.0,
     }
+    # Tight crisp sun disc at noon (24.0!) -> wide dramatic golden halo at sunrise/sunset (8.0)!
     a["sun_glare_shape"] = {
-        "0.0": 11.0,
-        "0.16": 9.5,
-        "0.22": 8.2,
-        "0.25": 7.5,
+        "0.0": 24.0,
+        "0.12": 19.0,
+        "0.19": 11.0,
+        "0.25": 8.0,
         "0.31": 5.5,
         "0.35": 4.0,
         "0.65": 4.0,
         "0.70": 5.5,
-        "0.75": 7.5,
-        "0.78": 8.2,
-        "0.84": 9.5,
-        "1.0": 11.0,
+        "0.75": 8.0,
+        "0.81": 11.5,
+        "0.88": 19.0,
+        "1.0": 24.0,
     }
     a["sky_zenith_color"] = {
-        "0.0": [20, 84, 198],
-        "0.16": [38, 94, 184],
-        "0.23": [80, 74, 132],
+        "0.0": [16, 78, 202],
+        "0.16": [34, 92, 188],
+        "0.23": [78, 72, 132],
         "0.28": [34, 34, 74],
         "0.35": [6, 12, 30],
         "0.50": [4, 9, 24],
         "0.65": [6, 12, 30],
         "0.72": [38, 38, 78],
         "0.78": [86, 78, 136],
-        "0.86": [40, 96, 186],
-        "1.0": [20, 84, 198],
+        "0.86": [36, 94, 190],
+        "1.0": [16, 78, 202],
     }
     a["sky_horizon_color"] = {
-        "0.0": [142, 196, 240],
-        "0.14": [194, 210, 232],
+        "0.0": [126, 188, 242],
+        "0.14": [174, 206, 236],
         "0.21": [255, 170, 96],
         "0.25": [255, 134, 54],
         "0.29": [192, 92, 58],
@@ -1415,24 +1411,24 @@ def _tune_godray_atmospherics(raw: dict) -> dict:
         "0.71": [198, 102, 64],
         "0.75": [255, 148, 72],
         "0.80": [255, 184, 114],
-        "0.88": [198, 212, 230],
-        "1.0": [142, 196, 240],
+        "0.88": [176, 206, 236],
+        "1.0": [126, 188, 242],
     }
     return d
 
 
 def _tune_shadow_lighting(raw: dict) -> dict:
     """
-    44-deg angled cinematic sunlight + high direct-sun illuminance (165 lux noon) vs deep cool
-    velvety shadows (sky 0.20, ambient 0.015) so diagonal volumetric god-rays slice unmistakably
-    through tree canopies and mountain ridges ALL DAY LONG (even at midday)!
+    v3.5 Balanced Midday Clarity + Peak Golden-Morning/Afternoon Diagonal God-Rays:
+    - 44-deg uniform orbital tilt across ALL biomes
+    - Clean 118 lux at noon (0.0) & 124 lux late morning (0.88) so midday air stays crisp & fog-free,
+      peaking at 136 lux in golden morning (0.80) & afternoon (0.19) for cinematic sunbeams!
     """
     d = json.loads(json.dumps(raw))
     ls = d.get("minecraft:lighting_settings", {})
     ident = ls.get("description", {}).get("identifier", "").lower()
 
     orb = ls.get("directional_lights", {}).get("orbital", {})
-    # 44-deg uniform orbital tilt across ALL biomes -> low angled diagonal sunbeams even at noon!
     orb["orbital_offset_degrees"] = 44.0
     ls["emissive"] = {"desaturation": 0.02}
     if any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end")):
@@ -1440,31 +1436,31 @@ def _tune_shadow_lighting(raw: dict) -> dict:
 
     orb["sun"] = {
         "illuminance": {
-            "0.0": 165.0,
-            "0.14": 148.0,
-            "0.21": 115.0,
-            "0.25": 86.0,
-            "0.285": 9.0,
+            "0.0": 118.0,
+            "0.12": 124.0,
+            "0.19": 136.0,
+            "0.25": 92.0,
+            "0.285": 10.0,
             "0.298": 0.0,
             "0.702": 0.0,
-            "0.715": 9.0,
-            "0.75": 86.0,
-            "0.79": 115.0,
-            "0.86": 148.0,
-            "1.0": 165.0,
+            "0.715": 10.0,
+            "0.75": 92.0,
+            "0.80": 136.0,
+            "0.88": 124.0,
+            "1.0": 118.0,
         },
         "color": {
-            "0.0": [255, 240, 206],
-            "0.14": [255, 214, 146],
-            "0.21": [255, 168, 80],
-            "0.25": [255, 136, 48],
-            "0.29": [255, 100, 34],
+            "0.0": [255, 244, 218],
+            "0.14": [255, 224, 168],
+            "0.21": [255, 172, 86],
+            "0.25": [255, 138, 52],
+            "0.29": [255, 102, 36],
             "0.50": [255, 114, 44],
-            "0.71": [255, 110, 40],
-            "0.75": [255, 148, 62],
-            "0.80": [255, 188, 108],
-            "0.88": [255, 226, 178],
-            "1.0": [255, 240, 206],
+            "0.71": [255, 110, 42],
+            "0.75": [255, 148, 64],
+            "0.80": [255, 192, 114],
+            "0.88": [255, 232, 192],
+            "1.0": [255, 244, 218],
         },
     }
     orb["moon"] = {
@@ -1473,9 +1469,8 @@ def _tune_shadow_lighting(raw: dict) -> dict:
         },
         "color": {"0.0": [156, 192, 255], "1.0": [156, 192, 255]},
     }
-    # Deep cool shadow fill maximizes bright-shaft vs dark-shadow god-ray contrast!
-    ls["ambient"] = {"color": "#80A2D8", "illuminance": 0.015}
-    ls["sky"] = {"intensity": 0.20}
+    ls["ambient"] = {"color": "#80A2D8", "illuminance": 0.018}
+    ls["sky"] = {"intensity": 0.24}
     return d
 
 
@@ -1600,41 +1595,40 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v3.4 God-Rays, Grass Overhaul, Non-Repeating Caustics & 5 Reflection Types (fresh UUIDs!)
+    # 1. Manifest: v3.5 Clear Midday Sky, Swaying Grass & Aquatic Plants, 1024x Swords/Armor, Java Nether & Galaxy End
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v3.4 (God-Rays & 5 Reflections)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v3.5 (Sway, 1024 Gear, Nether & End)",
             "description": (
-                "v3.4 Realism Overhaul: True visible volumetric god-rays (0 absorption, HG g=0.91-0.93, "
-                "44-deg angled sunlight), complete photorealistic grass overhaul (velvety 1024x grass_top, "
-                "draping grass_side & razor-sharp arching tallgrass/double_grass/fern/dry_grass blades), "
-                "non-repetitive wide-area underwater caustics (scale=0.14 across ~7x7 blocks), 5 distinct "
-                "physical PBR reflection types (Mirror Metals, Crystal/Glass/Ice, Water & Wet Puddles, "
-                "Honed Stone/Glaze/Satin Wood, Botanical Dew), 15 biome forest fogs & 114 new 2025-2026 biome sets!"
+                "v3.5 Realism Overhaul: Balanced lighter fog & crystal-clear late-morning to noon sky with "
+                "golden-hour volumetric god-rays, 16-frame animated wind-swaying grass/ferns & underwater "
+                "seagrass/kelp/living corals/sea_pickle/waterlily, ALL 7 swords & ALL armor sets at 1024x "
+                "full 3D PBR, authentic Java-feel 5-biome Nether, Cosmic Galaxy The End (1024x Galaxy sky + "
+                "live animated Spiral Galaxy Quasar End Flash), non-repeating caustics & 5 PBR reflection types!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [3, 4, 0],
+            "version": [3, 5, 0],
             "min_engine_version": [1, 21, 120],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v3.4 God-Rays, Grass, Caustics & 5 Reflections Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v3.5 Sway, 1024 Gear, Java Nether & Galaxy End Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [3, 4, 0],
+                "version": [3, 5, 0],
             }
         ],
         "capabilities": ["pbr"],
         "subpacks": [
             {
                 "folder_name": "smooth_64x",
-                "name": "Android Smooth 64x 3D PBR + God-Rays & 5 Reflections (Lightweight)",
+                "name": "Android Smooth 64x 3D PBR + Sway, Gear, Nether & End (Lightweight)",
                 "memory_tier": 4,
             },
             {
                 "folder_name": "realism_1024_3d",
-                "name": "1024x 3D Realism + God-Rays, Grass & 5 Reflections (Flagship)",
+                "name": "1024x 3D Realism + Sway, 1024 Gear, Nether & End (Flagship)",
                 "memory_tier": 12,
             },
         ],
@@ -1958,6 +1952,21 @@ def build_1024_3d_realism_pack() -> Path:
     refl_stats = apply_5type_reflections_pass(STAGE_ROOT, smooth_sub if smooth_sub.exists() else None)
     print(f"[1024_3d] 5-Type Reflections applied: {refl_stats}", flush=True)
 
+    # 9e. INSTALL v3.5 ANIMATED SWAYING GRASS + COMPLETE AQUATIC PLANTS SUITE (root + smooth_64x)!
+    print("[1024_3d] Synthesizing v3.5 16-frame waving grass/ferns & photorealistic underwater plants (seagrass, kelp, corals, pickle, lily)...", flush=True)
+    aq_stats = install_aquatic_and_swaying_v35(STAGE_ROOT, smooth_sub if smooth_sub.exists() else None)
+    print(f"[1024_3d] Aquatic & Swaying Animations installed: {aq_stats}", flush=True)
+
+    # 9f. INSTALL v3.5 ALL SWORDS & ALL ARMOR AT FULL 1024x 3D PBR (root 1024px + smooth_64x)!
+    print("[1024_3d] Forging ALL 7 swords (1024x1024), ALL 26 wearable armor models (1024px) & ALL 31 armor icons (1024x1024)...", flush=True)
+    gear_stats = install_swords_and_armor_1024(STAGE_ROOT, smooth_sub if smooth_sub.exists() else None)
+    print(f"[1024_3d] 1024x Swords & Armor installed: {gear_stats}", flush=True)
+
+    # 9g. INSTALL v3.5 JAVA-STYLE 5-BIOME NETHER & COSMIC GALAXY THE END (root + smooth_64x)!
+    print("[1024_3d] Installing Java-style 5-biome Nether & Cosmic Galaxy The End (1024x Galaxy sky + live animated Quasar Flash)...", flush=True)
+    dim_stats = install_nether_java_and_end_galaxy_v35(STAGE_ROOT, smooth_sub if smooth_sub.exists() else None)
+    print(f"[1024_3d] Java Nether & Cosmic Galaxy End installed: {dim_stats}", flush=True)
+
     # 10. Measure exact VRAM & verify every root PNG is strict Power-of-Two (per-frame for strips)
     root_px, root_cnt, non_pot = 0, 0, []
     for p in (STAGE_ROOT / "textures").rglob("*.png"):
@@ -1981,41 +1990,25 @@ def build_1024_3d_realism_pack() -> Path:
     Image.fromarray(ws_norm[:256, :256], mode="RGB").save(sample_dir / "v32_water_still_normal_f0.png", format="PNG")
     for rel, out_n in [
         ("textures/blocks/grass_top.png", "grass_top_1024.png"),
-        ("textures/blocks/grass_top_normal.png", "grass_top_normal_1024.png"),
-        ("textures/blocks/grass_side.png", "grass_side_1024.png"),
         ("textures/blocks/grass_side_carried.png", "v34_grass_side_carried.png"),
-        ("textures/blocks/tallgrass.png", "v34_tallgrass.png"),
-        ("textures/blocks/double_plant_grass_top.png", "v34_double_grass_top.png"),
-        ("textures/blocks/double_plant_grass_bottom.png", "v34_double_grass_bottom.png"),
-        ("textures/blocks/fern.png", "v34_fern.png"),
-        ("textures/blocks/short_dry_grass.png", "v34_short_dry_grass.png"),
-        ("textures/blocks/leaves_oak.png", "leaves_oak_1024.png"),
-        ("textures/blocks/leaves_oak_normal.png", "leaves_oak_normal_1024.png"),
-        ("textures/blocks/cherry_leaves.png", "cherry_leaves_1024.png"),
-        ("textures/environment/sun_vv.png", "sun_vv_512.png"),
-        ("textures/environment/sun.png", "sun_fancy_512.png"),
-        ("textures/environment/moon_phases_vv.png", "moon_phases_vv_1024.png"),
-        ("textures/environment/clouds.png", "clouds_transparent_256.png"),
-        ("textures/environment/overworld_cubemap/cubemap_0.png", "cubemap_face0_side_1024.png"),
-        ("textures/environment/overworld_cubemap/cubemap_4.png", "cubemap_face4_top_1024.png"),
-        # v3.4 5-Type Reflection MERS Audit Samples:
-        ("textures/blocks/gold_block.png", "v34_refl1_gold.png"),
-        ("textures/blocks/gold_block_mer.png", "v34_refl1_gold_mer.png"),
-        ("textures/blocks/amethyst_block.png", "v34_refl2_amethyst.png"),
-        ("textures/blocks/amethyst_block_mers.png", "v34_refl2_amethyst_mers.png"),
-        ("textures/blocks/cobblestone_mossy.png", "v34_refl3_wet_mossy.png"),
-        ("textures/blocks/cobblestone_mossy_mer.png", "v34_refl3_wet_mossy_mer.png"),
-        ("textures/blocks/polished_deepslate.png", "v34_refl4_polished.png"),
-        ("textures/blocks/polished_deepslate_mer.png", "v34_refl4_polished_mer.png"),
-        ("textures/blocks/leaves_oak_mers.png", "v34_refl5_leaves_mers.png"),
-        # v3.3 2025-2026 New Biomes visual audit samples:
-        ("textures/blocks/red_poplar_leaves.png", "v33_red_poplar_leaves.png"),
-        ("textures/blocks/orange_poplar_leaves.png", "v33_orange_poplar_leaves.png"),
-        ("textures/blocks/yellow_poplar_leaves.png", "v33_yellow_poplar_leaves.png"),
-        ("textures/blocks/poplar_log_side.png", "v33_poplar_log_side.png"),
-        ("textures/blocks/leaf_litter.png", "v33_leaf_litter.png"),
-        ("textures/blocks/red_shrub.png", "v33_red_shrub.png"),
-        ("textures/blocks/creaking_heart_side_active.png", "v33_creaking_heart_side_active.png"),
+        ("textures/blocks/tallgrass.png", "v35_tallgrass_strip.png"),
+        ("textures/blocks/seagrass.png", "v35_seagrass_strip.png"),
+        ("textures/blocks/kelp_top_bulb.png", "v35_kelp_top_bulb_strip.png"),
+        ("textures/blocks/coral_plant_red.png", "v35_coral_plant_red_strip.png"),
+        ("textures/blocks/coral_fan_blue.png", "v35_coral_fan_blue_strip.png"),
+        ("textures/blocks/sea_pickle.png", "v35_sea_pickle.png"),
+        ("textures/blocks/waterlily.png", "v35_waterlily.png"),
+        ("textures/items/diamond_sword.png", "v35_diamond_sword_1024.png"),
+        ("textures/items/netherite_sword.png", "v35_netherite_sword_1024.png"),
+        ("textures/items/gold_sword.png", "v35_gold_sword_1024.png"),
+        ("textures/items/copper_sword.png", "v35_copper_sword_1024.png"),
+        ("textures/items/netherite_chestplate.png", "v35_netherite_chestplate_1024.png"),
+        ("textures/items/diamond_helmet.png", "v35_diamond_helmet_1024.png"),
+        ("textures/models/armor/netherite_1.png", "v35_armor_netherite_1_1024.png"),
+        ("textures/models/armor/diamond_1.png", "v35_armor_diamond_1_1024.png"),
+        ("textures/models/armor/chain_1.png", "v35_armor_chain_1_1024.png"),
+        ("textures/environment/end_sky.png", "v35_end_sky_galaxy_1024.png"),
+        ("textures/environment/end_flash.png", "v35_end_flash_quasar_512.png"),
     ]:
         sp = STAGE_ROOT / rel
         if sp.exists():
@@ -2043,36 +2036,93 @@ def build_1024_3d_realism_pack() -> Path:
             "textures/environment/moon_phases_vv.png",
             "textures/environment/clouds.png",
             "textures/environment/water_caustics.png",
+            "textures/environment/end_sky.png",
+            "textures/environment/end_flash.png",
+            "textures/environment/end_portal_colors.png",
             "textures/textures_list.json",
+            "textures/flipbook_textures.json",
         ] + [f"textures/environment/overworld_cubemap/cubemap_{i}.png" for i in range(6)]
         missing_sky = [r for r in required_sky if r not in names]
-        assert not missing_sky, f"Missing sky/water assets: {missing_sky}"
+        assert not missing_sky, f"Missing sky/water/end assets: {missing_sky}"
 
-        # Verify key v3.3/v3.4 biome & grass assets exist!
-        required_v34 = [
+        # Verify key v3.5 aquatic, swaying, 1024x swords/armor, Nether & End assets exist!
+        required_v35 = [
             "textures/blocks/grass_top.texture_set.json",
             "textures/blocks/grass_side.texture_set.json",
             "textures/blocks/tallgrass.texture_set.json",
             "textures/blocks/double_plant_grass_top.texture_set.json",
             "textures/blocks/double_plant_grass_bottom.texture_set.json",
             "textures/blocks/fern.texture_set.json",
-            "textures/blocks/short_dry_grass.texture_set.json",
-            "textures/blocks/tall_dry_grass.texture_set.json",
-            "textures/blocks/red_poplar_leaves.texture_set.json",
-            "textures/blocks/orange_poplar_leaves.texture_set.json",
-            "textures/blocks/yellow_poplar_leaves.texture_set.json",
-            "textures/blocks/poplar_log_side.texture_set.json",
-            "textures/blocks/leaf_litter.texture_set.json",
-            "textures/blocks/red_shrub.texture_set.json",
-            "textures/blocks/creaking_heart_side_active.texture_set.json",
-            "textures/blocks/potent_sulfur.texture_set.json",
-            "textures/blocks/brittle_ice_3.texture_set.json",
-            "textures/blocks/ice_crystal.texture_set.json",
-            "textures/entity/frostbite/frostbite.texture_set.json",
-            "textures/entity/copper_golem/copper_golem.texture_set.json",
+            "textures/blocks/seagrass.texture_set.json",
+            "textures/blocks/seagrass_doubletall_top_a.texture_set.json",
+            "textures/blocks/seagrass_doubletall_bottom_a.texture_set.json",
+            "textures/blocks/kelp_a.texture_set.json",
+            "textures/blocks/kelp_top_bulb.texture_set.json",
+            "textures/blocks/coral_plant_blue.texture_set.json",
+            "textures/blocks/coral_fan_red.texture_set.json",
+            "textures/blocks/sea_pickle.texture_set.json",
+            "textures/blocks/waterlily.texture_set.json",
+            "textures/items/wood_sword.texture_set.json",
+            "textures/items/stone_sword.texture_set.json",
+            "textures/items/copper_sword.texture_set.json",
+            "textures/items/iron_sword.texture_set.json",
+            "textures/items/gold_sword.texture_set.json",
+            "textures/items/diamond_sword.texture_set.json",
+            "textures/items/netherite_sword.texture_set.json",
+            "textures/models/armor/leather_1.texture_set.json",
+            "textures/models/armor/chain_1.texture_set.json",
+            "textures/models/armor/copper_1.texture_set.json",
+            "textures/models/armor/iron_1.texture_set.json",
+            "textures/models/armor/gold_1.texture_set.json",
+            "textures/models/armor/diamond_1.texture_set.json",
+            "textures/models/armor/netherite_1.texture_set.json",
+            "textures/models/armor/turtle_1.texture_set.json",
+            "textures/models/armor/elytra.texture_set.json",
+            "lighting/nether_crimson_lighting.json",
+            "lighting/nether_basalt_lighting.json",
         ]
-        missing_v34 = [r for r in required_v34 if r not in names]
-        assert not missing_v34, f"Missing v3.4 assets: {missing_v34}"
+        missing_v35 = [r for r in required_v35 if r not in names]
+        assert not missing_v35, f"Missing v3.5 assets: {missing_v35}"
+
+        # Verify ALL 7 swords are 1024x1024 & adult armor models are 1024x512 & leather_1 keeps exact dye alphas {0, 1, 255}!
+        for sw in ("wood", "stone", "copper", "iron", "gold", "diamond", "netherite"):
+            with z.open(f"textures/items/{sw}_sword.png") as f:
+                assert Image.open(f).size == (1024, 1024), f"{sw}_sword not 1024x1024!"
+        for am in ("leather_1", "chain_1", "copper_1", "iron_1", "gold_1", "diamond_1", "netherite_1", "turtle_1", "elytra"):
+            with z.open(f"textures/models/armor/{am}.png") as f:
+                im = Image.open(f)
+                assert im.size == (1024, 512), f"{am} not 1024x512! got {im.size}"
+                if am == "leather_1":
+                    ua = set(np.unique(np.asarray(im)[..., 3]).tolist())
+                    assert ua == {0, 1, 255}, f"leather_1 lost Bedrock dyeable alpha! got {ua}"
+
+        # Verify animated grass, seagrass & kelp are 256x4096 (16 frames) & registered in flipbook_textures.json!
+        fb_list = json.loads(z.read("textures/flipbook_textures.json"))
+        fb_tiles = {(e.get("atlas_tile"), e.get("atlas_index")) for e in fb_list}
+        for req_tile in [
+            ("short_grass", None), ("tallgrass", 0), ("tallgrass", 2),
+            ("tall_grass_top", None), ("tall_grass_bottom", None),
+            ("seagrass_short", None), ("seagrass_tall_top_a", None),
+            ("kelp_a", None), ("kelp_top_bulb", None), ("tube_coral", None), ("fire_coral_fan", None),
+        ]:
+            assert req_tile in fb_tiles, f"Missing flipbook entry for {req_tile}!"
+        for strip_p in ("textures/blocks/tallgrass.png", "textures/blocks/seagrass.png", "textures/blocks/kelp_a.png", "textures/blocks/coral_plant_blue.png"):
+            with z.open(strip_p) as f:
+                assert Image.open(f).size == (256, 4096), f"{strip_p} expected 256x4096!"
+
+        # Verify End Galaxy textures & clear midday fog / Java Nether fog invariants!
+        with z.open("textures/environment/end_sky.png") as f:
+            assert Image.open(f).size == (1024, 1024), "end_sky must be 1024x1024!"
+        with z.open("textures/environment/end_flash.png") as f:
+            assert Image.open(f).size == (512, 512), "end_flash must be 512x512!"
+        dfog = json.loads(z.read("fogs/dappled_forest_fog_settings.json"))["minecraft:fog_settings"]
+        assert dfog["volumetric"]["density"]["air"]["max_density"] <= 0.14, "Dappled forest fog not trimmed!"
+        nfog = json.loads(z.read("fogs/nether_wastes_fog_settings.json"))["minecraft:fog_settings"]
+        assert nfog["distance"]["air"]["render_distance_type"] == "fixed", "Nether fog must use Java fixed distance!"
+        efog = json.loads(z.read("fogs/the_end_fog_settings.json"))["minecraft:fog_settings"]
+        assert efog["distance"]["air"]["fog_start"] >= 0.80, "End fog_start should keep Galaxy sky clear!"
+        datm = json.loads(z.read("atmospherics/atmospherics.json"))["minecraft:atmosphere_settings"]
+        assert datm["sun_mie_strength"]["0.0"] <= 0.20, "Noon sun_mie_strength must be ultra-clear!"
 
         # Verify clouds.png is 100% transparent (ZERO duplicate vanilla clouds!)
         for c_path in ("textures/environment/clouds.png", "subpacks/smooth_64x/textures/environment/clouds.png"):
@@ -2098,8 +2148,11 @@ def build_1024_3d_realism_pack() -> Path:
         # Strict Bedrock schema validation on ALL water/*.json, atmospherics/*.json, fogs/*.json & biomes/*.json!
         caustics_ref = None
         defined_fog_ids: Set[str] = set()
+        defined_light_ids: Set[str] = set()
         for n in sorted(names):
-            if n.startswith("water/") and n.endswith(".json"):
+            if n.startswith("lighting/") and n.endswith(".json"):
+                defined_light_ids.add(json.loads(z.read(n))["minecraft:lighting_settings"]["description"]["identifier"])
+            elif n.startswith("water/") and n.endswith(".json"):
                 ws = json.loads(z.read(n))["minecraft:water_settings"]
                 w = ws["waves"]
                 c = ws["caustics"]
@@ -2150,7 +2203,7 @@ def build_1024_3d_realism_pack() -> Path:
                     gv = float(hcfg["henyey_greenstein_g"])
                     assert -1.0 <= gv <= 1.0, f"{n}: hg_g.{med}={gv} out of [-1,1]"
 
-        # Verify ALL 90 client biomes bind to a defined fog_identifier!
+        # Verify ALL 90 client biomes bind to defined fog & lighting identifiers!
         biome_cnt = 0
         for n in sorted(names):
             if n.startswith("biomes/") and n.endswith(".client_biome.json"):
@@ -2158,6 +2211,9 @@ def build_1024_3d_realism_pack() -> Path:
                 comps = json.loads(z.read(n))["minecraft:client_biome"]["components"]
                 fog_id = comps.get("minecraft:fog_appearance", {}).get("fog_identifier")
                 assert fog_id in defined_fog_ids, f"{n}: fog_identifier {fog_id!r} not in fogs/*.json!"
+                l_id = comps.get("minecraft:lighting_identifier", {}).get("lighting_identifier")
+                if l_id:
+                    assert l_id in defined_light_ids, f"{n}: lighting_identifier {l_id!r} not in lighting/*.json!"
         assert biome_cnt == 90, f"Expected 90 biomes, found {biome_cnt}"
         assert len(defined_fog_ids) == 40, f"Expected 40 fog definitions (33 + 7 new), found {len(defined_fog_ids)}"
 
@@ -2179,6 +2235,7 @@ def build_1024_3d_realism_pack() -> Path:
             "textures/blocks/double_plant_grass_top.png",
             "textures/blocks/double_plant_grass_bottom.png",
             "textures/blocks/fern.png",
+            "textures/blocks/waterlily.png",
             "textures/blocks/leaves_oak.png",
             "textures/blocks/leaf_litter.png",
             "textures/blocks/bush.png",
