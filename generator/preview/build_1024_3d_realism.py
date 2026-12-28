@@ -1,32 +1,29 @@
 """
-build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.1 Sky & Clouds Overhaul):
+build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.2 Water, Sunbeams & Shadows):
 Engineered specifically for high-end Android phones that already booted our 4.99 GB
-1024x_POT pack, delivering ALL 8 requested visual upgrades while keeping total GPU
-VRAM (~5.4 GB) smoothly bootable with TRUE 1024x1024 3D PBR + full Sky/Cloud Overhaul:
+1024x_POT pack, delivering ALL requested visual upgrades while keeping total GPU
+VRAM (~5.3 GB) smoothly bootable with TRUE 1024x1024 3D PBR + Clean Sky, Silky Water & Sunbeams:
 
-  1. TRUE 1024x1024 3D PBR DEPTH (Albedo + Boosted 1.75x DirectX -Y Normal Map + Per-Pixel MERS)
-     on ALL primary visible terrain, grass, 12-wood/leaf, ore, stone, brick, copper,
-     water/lava, Nether, End, and hero boss/mob textures + Full 256x256 3D PBR on all
-     secondary textures.
-  2. PHOTOREALISTIC 1024x1024 LAYERED GRASS (7,500+ curved grass blades, clover, 3D normals, SSS).
-  3. LUSH BUSHY 1024x1024 LEAVES (3-layer deep botanical leaf canopies + sky gaps + S=215 SSS).
-  4. RAZOR-SHARP ROUND CIRCULAR SUN & 8-PHASE ROUND MOON (512x512 sun_vv.png with strictly zero
-     outer halo alpha so Vibrant Visuals HDR bloom never blurs it into a fog blob; plus sun.png,
-     moon_phases_vv.png, and moon_phases.png!).
-  5. BREATHTAKING 3D VOLUMETRIC SKYBOX CLOUDS + MOVING CLOUDS:
-     - Mathematically seamless 6-face 1024x1024 Overworld Cloud Cubemap
-       (textures/environment/overworld_cubemap/cubemap_0..5.png) with ray-marched sunlit tops,
-       sculpted 3D shadowed undersides, wispy high cirrus, transparent alpha sky gaps, and
-       smoothstep horizon feathering (zero seams across all 12 cube edges!).
-     - Dynamic Vibrant Visuals cubemap lighting (cubemaps/cubemap.json, minecraft:default_cubemap)
-       so clouds shine crisp white at noon, turn golden-amber at sunset/sunrise, and dim deep
-       indigo at night!
-     - Graceful wind-swept moving clouds.png (256x256) drifting overhead!
-  6. CRYSTAL-CLEAR SAPPHIRE MIDDAY SKY + GOLDEN-HOUR SUNBEAMS & DEEP SCULPTED SHADOWS
-     (fixed midday sun_mie_strength from 0.48 -> 0.025 so midday sky stays deep clear blue and
-     the round sun is razor sharp, ramping to rich golden sunset rays at 0.22-0.28 / 0.72-0.78!).
-  7. SILKY REALISTIC OCEAN WAVES + SPARKLING CAUSTICS.
-  8. DISTINCT ATMOSPHERIC VOLUMETRIC FOG FOR ALL 90 BIOMES.
+  1. ZERO DUPLICATE CLOUDS: Invisible 100%-transparent clouds.png removes Minecraft's blocky
+     vanilla clouds cleanly so ONLY our seamless 6-face 1024x1024 3D volumetric cloud cubemap
+     + dynamic day/sunset/night lighting (cubemaps/cubemap.json) fills the sky!
+  2. PROPERLY SCALED ROUND SUN + REALISTIC SUN-FACING GLARE & VOLUMETRIC GOD-RAYS:
+     - Crisp circular sun_vv.png calibrated to Mojang's exact angular scale (r=0.160 vs 0.125
+       vanilla, fixing v3.1's oversized 0.40 disc) + delicate tight inner solar corona.
+     - Focused Mie glare lobe (sun_glare_shape=18.0 noon / 11.5 sunset) + high forward-scattering
+       volumetric sunbeams (henyey_greenstein_g=0.91 air, 0.82 underwater) so turning toward
+       the sun pours realistic golden light & volumetric shafts toward the camera while keeping
+       the rest of the sky deep sapphire blue!
+  3. SILKY REALISTIC WATER WAVES + SPARKLING SUN-PATH + OPTICAL PHOTON-MAPPED CAUSTICS:
+     - Fixes v3.1's frequency=3.3 > 3.0 schema bug that caused Bedrock to disable waves in rivers!
+     - Replaces polygonal Voronoi water normal maps with silky organic 16-frame sinusoidal ripples
+       & ultra-glossy MERS (R=8..15) for dazzling golden sunlight reflections across every wave!
+     - True physics-based 32-frame optical refraction caustics (256x8192) with razor-crisp thin
+       liquid-light filaments & subtle chromatic dispersion (zero bleached white blobs!).
+  4. VELVETY CINEMATIC SHADOWS & BALANCED EXPOSURE:
+     - 34-deg angled orbital sunlight + soft_shadows + cool sky-bounce ambient (#8AA8D8) +
+       sky.intensity=0.24 + ACES filmic highlights/shadows curve for deep, sculptural, crisp shadows!
+  5. TRUE 1024x1024 3D PBR DEPTH, PHOTOREALISTIC GRASS, BUSHY 3-LAYER LEAVES & 90 BIOME FOGS.
 """
 
 from __future__ import annotations
@@ -51,9 +48,9 @@ PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.1 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "d49a3f72-81c5-4e19-b628-3a7f5e0c91d2"
-REALISM_MODULE_UUID = "9c61e4b8-2a73-4f05-8d14-7b2e6a9c35f0"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.2 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "e73b2c94-51a8-4f63-9d12-8b4e7f2a60c1"
+REALISM_MODULE_UUID = "4f82c1d6-7b39-4e0a-a518-2c9d6e3f71b4"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -459,12 +456,15 @@ def _generate_bushy_leaves(
 
 def _make_round_sun_pair(size: int = 512) -> Tuple[Image.Image, Image.Image]:
     """
-    Create dual-pipeline HD Round Sun textures:
-      1. sun_vv.png (Vibrant Visuals): Razor-sharp, perfectly smooth circular solar disc
-         (radius 0.40) with warm solar limb darkening and STRICTLY ZERO outer halo alpha
-         (alpha == 0 outside r=0.415) so Vibrant Visuals' own HDR bloom wraps cleanly around
-         the crisp circular disc instead of smearing it into a giant milky fog blob!
-      2. sun.png (Fancy/Simple additive): Matching crisp circular disc + gentle warm corona
+    Create dual-pipeline HD Round Sun textures calibrated to Mojang's exact angular scale:
+      - Mojang's vanilla sun_vv.png (32x32) draws an 8x8 sun (r=0.125 = 25% width).
+      - v3.1 used r=0.40 (3.2x too wide = 10x area!), which blew out into a giant white blob!
+      1. sun_vv.png (Vibrant Visuals): Razor-sharp, perfectly smooth circular incandescent disc
+         at r_disc=0.160 (32% width — natural majestic shader sun!) with subtle limb darkening
+         and a delicate, tightly bounded optical solar corona (alpha peaking 0.22 at rim and
+         dropping strictly to 0.0 outside r=0.32!) so Vibrant Visuals HDR bloom + Mie glare
+         produce realistic incoming solar glow without ever smearing into a square box!
+      2. sun.png (Fancy/Simple additive): Matching crisp circular disc + warm golden corona
          fading cleanly to pure opaque black (0, 0, 0, 255).
     """
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
@@ -473,32 +473,41 @@ def _make_round_sun_pair(size: int = 512) -> Tuple[Image.Image, Image.Image]:
     dy = (yy - cx) / (size * 0.5)
     r = np.sqrt(dx * dx + dy * dy)
 
-    # Ultra-subtle solar photosphere granulation inside disc
-    gran = normalize01(fbm((size, size), period=14, octaves=3, seed=8901))
+    # Subtle solar photosphere granulation inside disc
+    gran = normalize01(fbm((size, size), period=18, octaves=3, seed=8901))
 
-    # --- 1. sun_vv.png: Crisp anti-aliased circular disc, ZERO stray outer alpha! ---
-    r_disc = 0.40
-    aa_w = 0.016  # ~4px clean anti-aliasing at 512x512
+    # --- 1. sun_vv.png: Crisp anti-aliased circular disc (r=0.160) + tight optical inner corona ---
+    r_disc = 0.160
+    aa_w = 0.009  # ~2.3px crisp anti-aliasing at 512x512
     disc_alpha = smoothstep(r_disc + aa_w, r_disc - aa_w, r)
-    # Limb darkening from incandescent white-gold center -> rich golden rim
+
+    # Delicate inner optical corona strictly bounded to r <= 0.32 (ZERO outer box edge!)
+    corona_outer = 0.32
+    dist_outside = np.maximum(0.0, r - r_disc)
+    corona_falloff = np.exp(-dist_outside / 0.042) * smoothstep(corona_outer, r_disc + 0.03, r)
+    corona_alpha = corona_falloff * 0.22
+
+    # Warm incandescent white-gold core -> golden solar rim -> soft amber corona
     limb = np.clip(r / r_disc, 0.0, 1.0)
     limb2 = limb * limb
+    in_disc = smoothstep(r_disc + 0.012, r_disc - 0.008, r)
     vv_r = np.full_like(r, 1.0)
-    vv_g = np.clip(0.992 - 0.105 * limb2 + 0.015 * (gran - 0.5), 0.85, 1.0)
-    vv_b = np.clip(0.935 - 0.365 * limb2 + 0.020 * (gran - 0.5), 0.52, 0.96)
-    # Strictly zero alpha outside r_disc + aa_w, bleed clean golden-white into RGB for mipmaps
-    vv_a = np.where(r <= r_disc + aa_w, disc_alpha, 0.0)
+    vv_g = in_disc * np.clip(0.996 - 0.095 * limb2 + 0.012 * (gran - 0.5), 0.87, 1.0) + (1.0 - in_disc) * 0.90
+    vv_b = in_disc * np.clip(0.955 - 0.310 * limb2 + 0.016 * (gran - 0.5), 0.58, 0.97) + (1.0 - in_disc) * 0.58
+    vv_a = np.where(r <= corona_outer, np.clip(np.maximum(disc_alpha, corona_alpha), 0.0, 1.0), 0.0)
     sun_vv_rgba = np.stack([vv_r, vv_g, vv_b, vv_a], axis=-1)
     sun_vv_img = Image.fromarray((np.clip(sun_vv_rgba, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA")
 
-    # --- 2. sun.png: Crisp circular disc + warm golden corona on opaque black (additive) ---
-    disc_f = smoothstep(r_disc + 0.02, r_disc - 0.02, r)
-    inner_glow = np.exp(-np.power(r / 0.48, 2.8)) * 0.65
-    outer_glow = np.exp(-np.power(r / 0.78, 2.0)) * 0.30
-    edge_fade = smoothstep(0.98, 0.76, r)
-    f_r = np.clip((disc_f * 1.0 + inner_glow * 1.0 + outer_glow * 0.95) * edge_fade, 0.0, 1.0)
-    f_g = np.clip((disc_f * 0.98 + inner_glow * 0.84 + outer_glow * 0.58) * edge_fade, 0.0, 1.0)
-    f_b = np.clip((disc_f * 0.90 + inner_glow * 0.48 + outer_glow * 0.20) * edge_fade, 0.0, 1.0)
+    # --- 2. sun.png: Crisp circular disc + warm golden corona + gentle rays on pure black (additive) ---
+    disc_f = smoothstep(r_disc + 0.012, r_disc - 0.012, r)
+    inner_glow = np.exp(-np.power(r / 0.28, 2.2)) * 0.68
+    outer_glow = np.exp(-np.power(r / 0.56, 1.8)) * 0.28
+    ang = np.arctan2(dy, dx)
+    rays = (0.5 + 0.5 * np.cos(ang * 6.0 + 0.35)) ** 6 * np.exp(-r / 0.42) * 0.14
+    edge_fade = smoothstep(0.96, 0.72, r)
+    f_r = np.clip((disc_f * 1.0 + inner_glow * 1.0 + outer_glow * 0.96 + rays * 1.0) * edge_fade, 0.0, 1.0)
+    f_g = np.clip((disc_f * 0.98 + inner_glow * 0.85 + outer_glow * 0.60 + rays * 0.86) * edge_fade, 0.0, 1.0)
+    f_b = np.clip((disc_f * 0.92 + inner_glow * 0.50 + outer_glow * 0.22 + rays * 0.52) * edge_fade, 0.0, 1.0)
     f_a = np.ones_like(r)
     sun_fancy_img = Image.fromarray(
         (np.clip(np.stack([f_r, f_g, f_b, f_a], axis=-1), 0.0, 1.0) * 255.0).astype(np.uint8),
@@ -510,8 +519,8 @@ def _make_round_sun_pair(size: int = 512) -> Tuple[Image.Image, Image.Image]:
 def _make_round_moon_pair(cell_size: int = 256) -> Tuple[Image.Image, Image.Image]:
     """
     Create dual-pipeline 8-phase HD Round Moon sheets (4x2 grid = 1024x512):
-      1. moon_phases_vv.png (Vibrant Visuals): Crisp round craters & lunar maria with
-         strictly ZERO stray outer alpha (eliminates ACES blue ring artifacts!).
+      1. moon_phases_vv.png (Vibrant Visuals): Crisp round craters & lunar maria matching
+         Mojang's cell scale (r_moon=0.32) with strictly ZERO stray outer alpha.
       2. moon_phases.png (Fancy/Simple): Matching crisp 8-phase round moon on pure black.
     """
     w, h = cell_size * 4, cell_size * 2
@@ -520,8 +529,8 @@ def _make_round_moon_pair(cell_size: int = 256) -> Tuple[Image.Image, Image.Imag
     dx = (xx - cx) / (cell_size * 0.5)
     dy = (yy - cx) / (cell_size * 0.5)
     r = np.sqrt(dx * dx + dy * dy)
-    r_moon = 0.38
-    aa = 0.02
+    r_moon = 0.32
+    aa = 0.018
 
     # Spherical moon normal + maria & impact crater albedo (clean luminous rim, zero dark outline!)
     nx = np.clip(dx / r_moon, -1.0, 1.0)
@@ -572,22 +581,212 @@ def _make_round_moon_pair(cell_size: int = 256) -> Tuple[Image.Image, Image.Imag
     return moon_fancy, moon_vv
 
 
-def _make_sky_scale_moving_clouds_256() -> Image.Image:
+def _make_transparent_clouds_png(size: int = 256) -> Image.Image:
     """
-    Graceful horizontal wind-swept moving clouds (256x256 RGBA) matching Mojang's sky cloud
-    scale (~26% coverage) so native moving clouds drift cleanly overhead in harmony with our
-    high-altitude 3D volumetric cloud cubemap!
+    100% transparent clouds.png (alpha == 0 everywhere) to cleanly remove Minecraft's
+    blocky vanilla clouds so ONLY our seamless 6-face 1024x1024 3D volumetric cloud cubemap
+    appears in the sky — eliminating duplicate overlapping clouds completely!
     """
-    w = h = 256
-    # Horizontal wind-swept cumulus banks (wider along X, gently contoured along Y!)
-    c_wind = domain_warp_fbm((h, w), period=(12, 28), octaves=4, warp_period=10, warp_amp=0.05, seed=8831)
-    c_puffs = fbm((h, w), period=(18, 36), octaves=3, seed=8832)
-    field = normalize01(c_wind * 0.68 + c_puffs * 0.32)
-
-    alpha_u8 = np.where(field > 0.60, 255, 0).astype(np.uint8)
-    shade = (244.0 + 11.0 * smoothstep(0.60, 0.88, field)).clip(242, 255).astype(np.uint8)
-    rgba = np.stack([shade, shade, shade, alpha_u8], axis=-1)
+    rgba = np.zeros((size, size, 4), dtype=np.uint8)
+    rgba[..., 0] = 255
+    rgba[..., 1] = 255
+    rgba[..., 2] = 255
+    rgba[..., 3] = 0
     return Image.fromarray(rgba, mode="RGBA")
+
+
+def _generate_silky_water_textures(
+    frame_w: int = 256,
+    n_frames: int = 16,
+    flowing: bool = False,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Synthesize ultra-smooth, seamless 16-frame animated water flipbook strips (albedo RGBA,
+    ultra-glossy MERS RGBA, and silky DirectX -Y normal RGB) with ZERO polygonal Voronoi facets!
+    Designed specifically to harmonize with Vibrant Visuals' 22-octave procedural waves so water
+    ripples flow organically and reflect a dazzling, shimmering golden sun-path across the surface!
+    """
+    # Multi-directional periodic sinusoidal wave bank: (kx, ky, omega, amp, phase)
+    if not flowing:
+        waves = [
+            (1, 0,  1, 0.24, 0.3),
+            (0, 1, -1, 0.22, 1.7),
+            (1, 1,  1, 0.19, 2.5),
+            (2, -1, 2, 0.14, 0.9),
+            (-1, 2, -1, 0.14, 4.1),
+            (2, 2, -2, 0.11, 1.2),
+            (3, -1, 2, 0.08, 3.6),
+            (-2, 3, -2, 0.08, 5.0),
+            (4, 1,  3, 0.055, 2.1),
+            (-3, -2, 3, 0.055, 0.6),
+            (5, -2, -3, 0.038, 4.4),
+            (2, 5,  4, 0.032, 1.8),
+        ]
+    else:
+        # Streamlined flowing river/waterfall current scrolling smoothly along +Y
+        waves = [
+            (2, 1, -2, 0.24, 0.4),
+            (-2, 1, -2, 0.22, 2.1),
+            (3, 1, -2, 0.16, 1.3),
+            (-3, 2, -4, 0.13, 3.7),
+            (4, 1, -2, 0.10, 0.8),
+            (-4, 2, -4, 0.08, 4.9),
+            (1, 2, -4, 0.14, 2.6),
+            (5, 2, -4, 0.06, 1.5),
+            (-5, 1, -2, 0.055, 3.2),
+            (6, 3, -6, 0.04, 0.2),
+        ]
+
+    u = (np.arange(frame_w, dtype=np.float32) / frame_w)[None, :]
+    v = (np.arange(frame_w, dtype=np.float32) / frame_w)[:, None]
+    two_pi = 2.0 * math.pi
+
+    total_h = frame_w * n_frames
+    albedo = np.empty((total_h, frame_w, 4), dtype=np.uint8)
+    mers = np.empty((total_h, frame_w, 4), dtype=np.uint8)
+    normal = np.empty((total_h, frame_w, 3), dtype=np.uint8)
+
+    # Gentle normal strength so Vibrant Visuals' procedural waves dominate without dark harsh facets
+    norm_scale = 0.032 if not flowing else 0.046
+
+    for f in range(n_frames):
+        theta = two_pi * (f / n_frames)
+        h_val = np.zeros((frame_w, frame_w), dtype=np.float32)
+        dh_du = np.zeros((frame_w, frame_w), dtype=np.float32)
+        dh_dv = np.zeros((frame_w, frame_w), dtype=np.float32)
+
+        for kx, ky, om, amp, ph in waves:
+            arg = two_pi * (kx * u + ky * v) + om * theta + ph
+            c = np.cos(arg)
+            s = np.sin(arg)
+            h_val += amp * c
+            # Analytic spatial derivative (scaled down gently by frequency for silky look)
+            freq_damp = 1.0 / (1.0 + 0.18 * math.hypot(kx, ky))
+            dh_du += -amp * (kx * freq_damp) * s
+            dh_dv += -amp * (ky * freq_damp) * s
+
+        # Normalize height to [0, 1] with fixed range for zero frame-to-frame flicker!
+        h01 = np.clip(0.5 + h_val * 0.48, 0.0, 1.0)
+
+        # Clean luminous neutral-grayscale albedo (biome-tinted by Bedrock; crisp translucent alpha)
+        gray = np.clip(218.0 + 24.0 * h01, 206, 246).astype(np.uint8)
+        alpha_v = np.clip(212.0 + 16.0 * h01, 204, 232).astype(np.uint8)
+
+        # DirectX -Y tangent-space normal: nx = -dh/du, ny = +dh/dv (green points down -Y!)
+        nx = -dh_du * norm_scale
+        ny = dh_dv * norm_scale
+        nz = np.ones_like(nx)
+        inv_l = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
+        nx_u8 = np.clip(np.round(nx * inv_l * 127.0 + 128.0), 0, 255).astype(np.uint8)
+        ny_u8 = np.clip(np.round(ny * inv_l * 127.0 + 128.0), 0, 255).astype(np.uint8)
+        nz_u8 = np.clip(np.round(nz * inv_l * 127.0 + 128.0), 128, 255).astype(np.uint8)
+
+        # Ultra-glossy water MERS (R=8..16 -> dazzling sparkling golden sun-path across ripples!)
+        rough_v = np.clip(15.0 - 7.0 * h01, 7, 18).astype(np.uint8) if not flowing else np.clip(18.0 - 7.0 * h01, 9, 22).astype(np.uint8)
+        sss_v = np.clip(118.0 + 26.0 * h01, 110, 148).astype(np.uint8)
+
+        y0, y1 = f * frame_w, (f + 1) * frame_w
+        albedo[y0:y1, :, 0] = gray
+        albedo[y0:y1, :, 1] = gray
+        albedo[y0:y1, :, 2] = gray
+        albedo[y0:y1, :, 3] = alpha_v
+
+        mers[y0:y1, :, 0] = 0
+        mers[y0:y1, :, 1] = 0
+        mers[y0:y1, :, 2] = rough_v
+        mers[y0:y1, :, 3] = sss_v
+
+        normal[y0:y1, :, 0] = nx_u8
+        normal[y0:y1, :, 1] = ny_u8
+        normal[y0:y1, :, 2] = nz_u8
+
+    return albedo, mers, normal
+
+
+def _generate_optical_water_caustics(frame_w: int = 256, n_frames: int = 32) -> Image.Image:
+    """
+    True physics-based 32-frame optical underwater caustics animation (256x8192 RGB vertical strip):
+    Traces 2x2 oversampled sunlight rays refracting through a periodic multi-wave water surface
+    with realistic RGB chromatic dispersion onto the seabed using fast vectorized photon splatting!
+    Produces razor-crisp, delicate, dancing liquid-gold caustic webs on dark clean troughs
+    (mean ~28/255, peak 255 along focused optical filaments — zero blown-out white blotches!).
+    """
+    # Exact integer periodic wavevectors (kx, ky, omega, amp, phase) -> 100% tileable in X, Y & T!
+    waves = [
+        (2,  1,  1, 0.0155, 0.4),
+        (-1, 2, -1, 0.0150, 1.9),
+        (3, -1,  1, 0.0110, 3.1),
+        (1,  3, -2, 0.0105, 0.7),
+        (-3, -2, 2, 0.0085, 2.4),
+        (2, -3, -1, 0.0082, 4.8),
+        (4,  2,  2, 0.0058, 1.2),
+        (-2, 4, -2, 0.0056, 3.9),
+        (5, -1,  3, 0.0040, 0.3),
+        (-1, -5, -3, 0.0038, 5.2),
+    ]
+
+    ss = 2  # 2x2 oversampling = 4 photons per output pixel (262,144 rays/frame)
+    grid_n = frame_w * ss
+    u = (np.arange(grid_n, dtype=np.float32) + 0.5) / grid_n
+    uu, vv = np.meshgrid(u, u)
+    two_pi = 2.0 * math.pi
+    n_bins = frame_w * frame_w
+
+    strip = np.empty((frame_w * n_frames, frame_w, 3), dtype=np.uint8)
+    # Optical water refractive dispersion across R, G, B (subtle golden-turquoise prism edge!)
+    disp_scales = (0.375, 0.398, 0.422)
+
+    for f in range(n_frames):
+        theta = two_pi * (f / n_frames)
+        gx = np.zeros((grid_n, grid_n), dtype=np.float32)
+        gy = np.zeros((grid_n, grid_n), dtype=np.float32)
+
+        for kx, ky, om, amp, ph in waves:
+            arg = two_pi * (kx * uu + ky * vv) + om * theta + ph
+            s = np.sin(arg)
+            gx += -amp * kx * s
+            gy += -amp * ky * s
+
+        frame_rgb = np.empty((frame_w, frame_w, 3), dtype=np.float32)
+        for ch, k_ref in enumerate(disp_scales):
+            rx = ((uu + gx * k_ref) % 1.0) * frame_w
+            ry = ((vv + gy * k_ref) % 1.0) * frame_w
+
+            x0 = np.floor(rx).astype(np.int32) % frame_w
+            y0 = np.floor(ry).astype(np.int32) % frame_w
+            x1 = (x0 + 1) % frame_w
+            y1 = (y0 + 1) % frame_w
+            tx = (rx - np.floor(rx)).astype(np.float32)
+            ty = (ry - np.floor(ry)).astype(np.float32)
+
+            w00 = ((1.0 - tx) * (1.0 - ty)).ravel()
+            w10 = (tx * (1.0 - ty)).ravel()
+            w01 = ((1.0 - tx) * ty).ravel()
+            w11 = (tx * ty).ravel()
+
+            acc = (
+                np.bincount((y0 * frame_w + x0).ravel(), weights=w00, minlength=n_bins)
+                + np.bincount((y0 * frame_w + x1).ravel(), weights=w10, minlength=n_bins)
+                + np.bincount((y1 * frame_w + x0).ravel(), weights=w01, minlength=n_bins)
+                + np.bincount((y1 * frame_w + x1).ravel(), weights=w11, minlength=n_bins)
+            ).reshape(frame_w, frame_w).astype(np.float32)
+
+            # Convert photon count (baseline = ss*ss = 4.0) to crisp razor-thin bright filaments on dark floor!
+            density = acc / float(ss * ss)
+            filaments = np.clip((density - 1.18) / 3.45, 0.0, 1.0)
+            frame_rgb[:, :, ch] = np.power(filaments, 0.88)
+
+        # Warm sunlit underwater sheen (pure bright crests + subtle golden-aqua shimmer)
+        frame_rgb[:, :, 0] = np.clip(frame_rgb[:, :, 0] * 1.00, 0.0, 1.0)
+        frame_rgb[:, :, 1] = np.clip(frame_rgb[:, :, 1] * 0.99, 0.0, 1.0)
+        frame_rgb[:, :, 2] = np.clip(frame_rgb[:, :, 2] * 0.94, 0.0, 1.0)
+
+        f_u8 = (frame_rgb * 255.0).astype(np.uint8)
+        # Subtle 0.6px anti-aliasing blur for silky underwater projection
+        f_im = Image.fromarray(f_u8, mode="RGB").filter(ImageFilter.GaussianBlur(radius=0.55))
+        strip[f * frame_w : (f + 1) * frame_w] = np.asarray(f_im, dtype=np.uint8)
+
+    return Image.fromarray(strip, mode="RGB")
 
 
 def _sample_periodic_bilinear(tex: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
@@ -832,9 +1031,9 @@ def _make_default_cubemap_json() -> dict:
     """
     Official Bedrock 1.21.130+ Vibrant Visuals Cubemap Lighting Config (minecraft:default_cubemap):
     Automatically applies to ALL Overworld biomes without breaking 1.21.120 biome schemas!
-    - Midday: crisp luminous sunlit white cumulus clouds with sculpted silver-blue undersides
-    - Sunrise/Sunset: clouds catch warm golden-orange directional sunlight + atmospheric scattering
-    - Midnight: drops cleanly to 0.12 lux so clouds turn deep dark indigo under twinkling stars!
+    - Midday: crisp 3D-textured sunlit white cumulus (3.4 lux prevents clipping highlights!)
+    - Sunrise/Sunset: clouds catch rich warm amber-gold directional sunlight (0.90 contribution!)
+    - Midnight: drops cleanly to 0.10 lux so clouds turn deep dark indigo under twinkling stars!
     """
     return {
         "format_version": "1.21.130",
@@ -844,22 +1043,22 @@ def _make_default_cubemap_json() -> dict:
             },
             "lighting": {
                 "ambient_light_illuminance": {
-                    "0.0": 4.2,
-                    "0.16": 3.8,
-                    "0.22": 2.4,
-                    "0.26": 1.5,
-                    "0.30": 0.42,
-                    "0.36": 0.14,
-                    "0.50": 0.12,
-                    "0.64": 0.14,
-                    "0.70": 0.42,
-                    "0.74": 1.5,
-                    "0.78": 2.4,
-                    "0.84": 3.8,
-                    "1.0": 4.2,
+                    "0.0": 3.4,
+                    "0.16": 3.1,
+                    "0.22": 2.1,
+                    "0.26": 1.6,
+                    "0.30": 0.38,
+                    "0.36": 0.12,
+                    "0.50": 0.10,
+                    "0.64": 0.12,
+                    "0.70": 0.38,
+                    "0.74": 1.6,
+                    "0.78": 2.1,
+                    "0.84": 3.1,
+                    "1.0": 3.4,
                 },
-                "sky_light_contribution": 0.65,
-                "directional_light_contribution": 0.85,
+                "sky_light_contribution": 0.55,
+                "directional_light_contribution": 0.90,
                 "affected_by_atmospheric_scattering": True,
                 "affected_by_volumetric_scattering": True,
             },
@@ -887,8 +1086,11 @@ def _boost_normal_3d(norm_u8: np.ndarray, boost: float = 1.75) -> np.ndarray:
 
 def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
     """
-    Distinct, unmistakable per-biome distance fog + volumetric sunbeam god-rays
-    (henyey_greenstein_g: 0.84-0.88 so rays visibly stream from the round sun!).
+    Distinct per-biome distance fog + realistic sun-facing volumetric god-rays!
+    - High positive henyey_greenstein_g (0.89-0.92 in air, 0.82 underwater) concentrates
+      forward-scattered sunlight directly toward the camera whenever you face the sun,
+      carving realistic volumetric light-shafts through trees, cliffs, and clear water
+      while keeping the sky crystal clear when looking away from the sun!
     """
     d = json.loads(json.dumps(raw))
     fs = d.get("minecraft:fog_settings", {})
@@ -896,40 +1098,39 @@ def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
 
     # Curated distinct per-biome atmosphere profiles: (fog_start, fog_color, air_density, scattering_rgb, hg_g)
     biome_profiles = [
-        ("swamp",       0.20, "#5C7458", 0.115, [0.055, 0.068, 0.048], 0.78),
-        ("mangrove",    0.24, "#58786C", 0.105, [0.052, 0.072, 0.064], 0.80),
-        ("jungle",      0.34, "#8FD6B8", 0.088, [0.064, 0.086, 0.068], 0.86),
-        ("cherry",      0.40, "#F8C8DE", 0.068, [0.095, 0.072, 0.080], 0.85),
-        ("pale_garden", 0.22, "#9299A6", 0.110, [0.070, 0.072, 0.078], 0.74),
-        ("dark_forest", 0.36, "#7A9E88", 0.082, [0.062, 0.078, 0.062], 0.87),
-        ("birch",       0.46, "#D6ECDA", 0.062, [0.086, 0.082, 0.058], 0.86),
-        ("forest",      0.42, "#B4D8C6", 0.072, [0.078, 0.084, 0.056], 0.87),
-        ("taiga",       0.38, "#A8C6DC", 0.078, [0.066, 0.078, 0.092], 0.84),
-        ("snow",        0.34, "#C8E0FA", 0.085, [0.078, 0.086, 0.098], 0.82),
-        ("frozen",      0.34, "#B8D6F6", 0.085, [0.074, 0.084, 0.098], 0.82),
-        ("ice",         0.34, "#B2D8FF", 0.082, [0.072, 0.088, 0.102], 0.82),
-        ("mountain",    0.44, "#C8DCF2", 0.066, [0.082, 0.084, 0.086], 0.86),
-        ("meadow",      0.48, "#DDECF8", 0.056, [0.090, 0.080, 0.056], 0.86),
-        ("desert",      0.40, "#F4CA86", 0.076, [0.098, 0.076, 0.042], 0.84),
-        ("badlands",    0.38, "#E8A66E", 0.080, [0.098, 0.068, 0.042], 0.84),
-        ("savanna",     0.44, "#EED49E", 0.066, [0.096, 0.078, 0.046], 0.85),
-        ("mushroom",    0.36, "#C6A4DC", 0.078, [0.082, 0.064, 0.092], 0.82),
-        ("deep_dark",   0.16, "#0B1926", 0.120, [0.018, 0.048, 0.058], 0.72),
-        ("ocean",       0.50, "#A8D6F0", 0.054, [0.074, 0.082, 0.086], 0.85),
-        ("river",       0.48, "#B8DCF2", 0.056, [0.082, 0.082, 0.068], 0.86),
-        ("beach",       0.52, "#CCE4F4", 0.052, [0.088, 0.082, 0.064], 0.86),
-        ("plains",      0.48, "#D4E8F8", 0.056, [0.088, 0.078, 0.054], 0.86),
+        ("swamp",       0.22, "#5C7458", 0.108, [0.068, 0.082, 0.056], 0.84),
+        ("mangrove",    0.26, "#58786C", 0.098, [0.066, 0.086, 0.072], 0.86),
+        ("jungle",      0.34, "#8FD6B8", 0.086, [0.084, 0.104, 0.076], 0.91),
+        ("cherry",      0.40, "#F8C8DE", 0.068, [0.112, 0.086, 0.090], 0.91),
+        ("pale_garden", 0.24, "#9299A6", 0.105, [0.078, 0.080, 0.086], 0.80),
+        ("dark_forest", 0.36, "#7A9E88", 0.082, [0.082, 0.096, 0.070], 0.92),
+        ("birch",       0.46, "#D6ECDA", 0.064, [0.108, 0.098, 0.066], 0.91),
+        ("forest",      0.42, "#B4D8C6", 0.074, [0.102, 0.100, 0.066], 0.92),
+        ("taiga",       0.38, "#A8C6DC", 0.078, [0.084, 0.094, 0.106], 0.90),
+        ("snow",        0.34, "#C8E0FA", 0.082, [0.092, 0.100, 0.112], 0.88),
+        ("frozen",      0.34, "#B8D6F6", 0.082, [0.088, 0.098, 0.112], 0.88),
+        ("ice",         0.34, "#B2D8FF", 0.080, [0.086, 0.102, 0.116], 0.88),
+        ("mountain",    0.44, "#C8DCF2", 0.068, [0.102, 0.098, 0.094], 0.91),
+        ("meadow",      0.48, "#DDECF8", 0.060, [0.112, 0.096, 0.064], 0.91),
+        ("desert",      0.40, "#F4CA86", 0.074, [0.118, 0.090, 0.048], 0.90),
+        ("badlands",    0.38, "#E8A66E", 0.078, [0.118, 0.082, 0.048], 0.90),
+        ("savanna",     0.44, "#EED49E", 0.068, [0.116, 0.092, 0.052], 0.91),
+        ("mushroom",    0.36, "#C6A4DC", 0.076, [0.096, 0.076, 0.106], 0.88),
+        ("deep_dark",   0.16, "#0B1926", 0.118, [0.020, 0.050, 0.062], 0.74),
+        ("ocean",       0.50, "#A8D6F0", 0.056, [0.096, 0.098, 0.096], 0.91),
+        ("river",       0.48, "#B8DCF2", 0.060, [0.106, 0.098, 0.074], 0.91),
+        ("beach",       0.52, "#CCE4F4", 0.056, [0.110, 0.096, 0.070], 0.91),
+        ("plains",      0.48, "#D4E8F8", 0.060, [0.110, 0.094, 0.062], 0.91),
     ]
     is_dim = any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end"))
     if is_dim:
-        # Boost Nether/End volumetric fog noticeably while keeping dimension colors intact
         vol = fs.get("volumetric", {})
         ds = vol.get("density", {})
         if isinstance(ds, dict) and "air" in ds and isinstance(ds["air"], dict):
             ds["air"]["max_density"] = round(min(0.18, float(ds["air"].get("max_density", 0.08)) * 1.25 * density_scale), 5)
         return d
 
-    chosen = (0.46, "#CDE2F4", 0.058, [0.086, 0.078, 0.056], 0.86)
+    chosen = (0.48, "#CDE2F4", 0.060, [0.108, 0.094, 0.064], 0.91)
     for key, fstart, fcol, adens, scat, hgg in biome_profiles:
         if key in ident:
             chosen = (fstart, fcol, adens, scat, hgg)
@@ -944,192 +1145,324 @@ def _tune_biome_fog(raw: dict, density_scale: float = 1.0) -> dict:
 
     vol = fs.get("volumetric", {})
     ds = vol.get("density", {})
-    if isinstance(ds, dict) and "air" in ds and isinstance(ds["air"], dict):
-        ds["air"]["max_density"] = round(adens * density_scale, 5)
+    if isinstance(ds, dict):
+        if "air" in ds and isinstance(ds["air"], dict):
+            ds["air"]["max_density"] = round(adens * density_scale, 5)
+            ds["air"]["uniform"] = False
+            ds["air"]["max_density_height"] = 92.0
+            ds["air"]["zero_density_height"] = 280.0
+        if "water" in ds and isinstance(ds["water"], dict):
+            ds["water"]["max_density"] = 0.044
+            ds["water"]["uniform"] = True
     mc = vol.get("media_coefficients", {})
-    if isinstance(mc, dict) and "air" in mc and isinstance(mc["air"], dict):
-        mc["air"]["scattering"] = scat
-        mc["air"]["absorption"] = [0.007, 0.009, 0.012]
+    if isinstance(mc, dict):
+        if "air" in mc and isinstance(mc["air"], dict):
+            mc["air"]["scattering"] = scat
+            mc["air"]["absorption"] = [0.005, 0.007, 0.010]
+        if "water" in mc and isinstance(mc["water"], dict):
+            # Luminous turquoise-gold underwater volumetric light shafts!
+            mc["water"]["scattering"] = [0.022, 0.072, 0.098]
+            mc["water"]["absorption"] = [0.052, 0.018, 0.011]
     hg = vol.get("henyey_greenstein_g", {})
-    if isinstance(hg, dict) and "air" in hg and isinstance(hg["air"], dict):
-        hg["air"]["henyey_greenstein_g"] = hgg
+    if isinstance(hg, dict):
+        if "air" in hg and isinstance(hg["air"], dict):
+            hg["air"]["henyey_greenstein_g"] = hgg
+        if "water" in hg and isinstance(hg["water"], dict):
+            hg["water"]["henyey_greenstein_g"] = 0.82
     return d
 
 
-def _tune_silky_water_with_caustics(raw: dict, octaves: int = 14) -> dict:
-    """Silky realistic ocean ripples (fixes steep dark ridges) + sparkling golden underwater caustics!"""
+def _tune_silky_water_with_caustics(raw: dict, octaves: int = 22) -> dict:
+    """
+    Schema-validated silky multi-octave ocean & river waves + physics-based optical caustics!
+    CRITICAL v3.2 FIX: v3.1 set frequency=3.3 on river/default water which EXCEEDED Bedrock's
+    strict schema max [0.01..3.0], causing Bedrock to silently reject those water files and fall
+    back to flat waveless water + Mojang's 16x16 pixelated caustics!
+    All parameters below are strictly verified within official Bedrock 1.21.120+ schema ranges,
+    and waves.enabled + caustics remain 100% identical across all biomes (blend invariant).
+    """
     d = json.loads(json.dumps(raw))
     ws = d.get("minecraft:water_settings", {})
     ident = ws.get("description", {}).get("identifier", "").lower()
-    is_deep = "deep" in ident or "ocean" in ident
-    is_swamp = "swamp" in ident or "murk" in ident
-    ws["waves"] = {
+
+    is_deep = any(k in ident for k in ("deep", "cold_ocean", "temperate_ocean", "frozen_ocean"))
+    is_warm_ocean = any(k in ident for k in ("warm_ocean", "lukewarm_ocean"))
+    is_swamp = any(k in ident for k in ("swamp", "mangrove", "murk"))
+
+    # Crystal-clear optical water concentrations so sunbeams & optical caustics shine into the water!
+    if is_swamp:
+        ws["particle_concentrations"] = {
+            "cdom": 2.2,
+            "chlorophyll": 1.6,
+            "suspended_sediment": 2.0,
+        }
+        ws["waves"] = {
+            "enabled": True,
+            "depth": 0.20,
+            "direction_increment": 72.0,
+            "frequency": 1.40,
+            "frequency_scaling": 1.16,
+            "mix": 0.28,
+            "octaves": octaves,
+            "pull": 0.14,
+            "shape": 1.18,
+            "speed": 0.72,
+            "speed_scaling": 1.03,
+        }
+    elif is_deep:
+        ws["particle_concentrations"] = {
+            "cdom": 0.20,
+            "chlorophyll": 0.18,
+            "suspended_sediment": 0.10,
+        }
+        ws["waves"] = {
+            "enabled": True,
+            "depth": 0.58,
+            "direction_increment": 78.0,
+            "frequency": 1.35,
+            "frequency_scaling": 1.18,
+            "mix": 0.24,
+            "octaves": octaves,
+            "pull": 0.30,
+            "shape": 1.42,
+            "speed": 1.45,
+            "speed_scaling": 1.04,
+        }
+    elif is_warm_ocean:
+        ws["particle_concentrations"] = {
+            "cdom": 0.08,
+            "chlorophyll": 0.12,
+            "suspended_sediment": 0.05,
+        }
+        ws["waves"] = {
+            "enabled": True,
+            "depth": 0.46,
+            "direction_increment": 76.0,
+            "frequency": 1.50,
+            "frequency_scaling": 1.18,
+            "mix": 0.24,
+            "octaves": octaves,
+            "pull": 0.26,
+            "shape": 1.36,
+            "speed": 1.35,
+            "speed_scaling": 1.04,
+        }
+    else:
+        # Rivers, beaches, lakes, plains — crystal-clear rippling turquoise water with golden sun shimmer!
+        ws["particle_concentrations"] = {
+            "cdom": 0.14,
+            "chlorophyll": 0.14,
+            "suspended_sediment": 0.08,
+        }
+        ws["waves"] = {
+            "enabled": True,
+            "depth": 0.36,
+            "direction_increment": 74.0,
+            "frequency": 1.65,
+            "frequency_scaling": 1.18,
+            "mix": 0.26,
+            "octaves": octaves,
+            "pull": 0.22,
+            "shape": 1.30,
+            "speed": 1.55,
+            "speed_scaling": 1.04,
+        }
+
+    # Identical optical 32-frame caustics config across ALL biomes (Bedrock non-blending requirement!)
+    ws["caustics"] = {
         "enabled": True,
-        "depth": 0.18 if is_deep else (0.10 if is_swamp else 0.14),
-        "direction_increment": 64.0,
-        "frequency": 2.9 if is_deep else 3.3,
-        "frequency_scaling": 1.22,
-        "mix": 0.42,
-        "octaves": octaves,
-        "pull": 0.11,
-        "shape": 1.08,
-        "speed": 0.90 if is_deep else 0.78,
-        "speed_scaling": 1.05,
+        "frame_length": 0.045,
+        "power": 2,
+        "scale": 0.68,
+        "texture": "textures/environment/water_caustics",
     }
-    ca = ws.get("caustics", {})
-    if isinstance(ca, dict):
-        ca["enabled"] = True
-        ca["frame_length"] = 0.06
-        ca["power"] = 3
-        ca["scale"] = 0.58
-        ca["texture"] = "textures/environment/water_caustics"
     return d
 
 
 def _tune_godray_atmospherics(raw: dict) -> dict:
     """
-    Crystal-clear deep sapphire midday sky (ZERO milky haze washout hiding the round sun!)
-    + radiant golden sunrise/sunset radiance + deep starry night sky!
+    Deep sapphire midday sky + focused sun-facing Mie glare (sun_glare_shape=18.0 noon / 11.5 sunset,
+    matching Microsoft's official deferred_lighting_starter architecture) so facing the sun bathes
+    the view in realistic incoming golden sunlight without turning the rest of the sky milky!
     """
     d = json.loads(json.dumps(raw))
     a = d.get("minecraft:atmosphere_settings", {})
     ident = a.get("description", {}).get("identifier", "").lower()
-    if any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end")):
+    if "end" in ident:
+        # Keep strictly within official schema bound rayleigh_strength <= 11.0!
+        a["rayleigh_strength"] = {"0.0": 11.0, "1.0": 11.0}
+        return d
+    if any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt")):
         return d
 
-    a["rayleigh_strength"] = {
-        "0.0": 9.5,
-        "0.16": 9.0,
-        "0.25": 5.2,
-        "0.35": 4.0,
-        "0.65": 4.0,
-        "0.75": 5.2,
-        "0.84": 9.0,
-        "1.0": 9.5,
+    a["horizon_blend_stops"] = {
+        "min": {"0.0": 0.0, "1.0": 0.0},
+        "start": {
+            "0.0": 0.72,
+            "0.18": 0.56,
+            "0.25": 0.38,
+            "0.33": 0.26,
+            "0.50": 0.26,
+            "0.75": 0.36,
+            "0.84": 0.62,
+            "1.0": 0.72,
+        },
+        "mie_start": {
+            "0.0": 0.50,
+            "0.18": 0.75,
+            "0.25": 0.98,
+            "0.34": 0.50,
+            "0.66": 0.50,
+            "0.75": 0.98,
+            "0.84": 0.72,
+            "1.0": 0.50,
+        },
+        "max": {"0.0": 0.25, "1.0": 0.25},
     }
-    # CRITICAL FIX: Midday sun_mie_strength MUST stay near 0 (0.025) so the round sun disc
-    # stays RAZOR-SHARP and the midday sky stays vibrant sapphire blue (NOT milky cream fog!),
-    # ramping up cleanly ONLY during golden-hour sunrise/sunset (0.21-0.29 & 0.71-0.79)!
+    a["rayleigh_strength"] = {
+        "0.0": 9.2,
+        "0.16": 8.6,
+        "0.25": 5.0,
+        "0.35": 3.8,
+        "0.65": 3.8,
+        "0.75": 5.0,
+        "0.84": 8.6,
+        "1.0": 9.2,
+    }
+    # Focused Mie glare: tight radiant halo right around the round sun at midday (0.38)
+    # expanding into breathtaking golden-hour radiance at sunset/sunrise (1.85 / 1.75)!
     a["sun_mie_strength"] = {
-        "0.0": 0.025,
-        "0.15": 0.05,
-        "0.20": 0.55,
-        "0.23": 1.15,
-        "0.25": 1.45,
-        "0.29": 0.55,
+        "0.0": 0.38,
+        "0.15": 0.52,
+        "0.21": 1.35,
+        "0.25": 1.85,
+        "0.29": 0.75,
         "0.34": 0.0,
         "0.66": 0.0,
-        "0.71": 0.55,
-        "0.75": 1.40,
-        "0.77": 1.10,
-        "0.80": 0.50,
-        "0.85": 0.05,
-        "1.0": 0.025,
+        "0.71": 0.72,
+        "0.75": 1.75,
+        "0.79": 1.25,
+        "0.85": 0.48,
+        "1.0": 0.38,
     }
     a["moon_mie_strength"] = {
         "0.0": 0.0,
-        "0.32": 0.10,
-        "0.50": 0.14,
-        "0.68": 0.10,
+        "0.32": 0.14,
+        "0.50": 0.20,
+        "0.68": 0.14,
         "1.0": 0.0,
     }
+    # High sun_glare_shape (18.0 noon -> 11.5 sunset, matching Microsoft deferred_lighting_starter 15.899)
+    # concentrates the Mie glare lobe tightly around the sun so looking into the sun feels luminous
+    # and cinematic while the rest of the sky stays crisp sapphire blue!
     a["sun_glare_shape"] = {
-        "0.0": 0.012,
-        "0.16": 0.020,
-        "0.22": 0.065,
-        "0.25": 0.095,
-        "0.33": 0.0,
-        "0.67": 0.0,
-        "0.75": 0.095,
-        "0.78": 0.065,
-        "0.84": 0.020,
-        "1.0": 0.012,
+        "0.0": 18.0,
+        "0.16": 16.0,
+        "0.22": 12.5,
+        "0.25": 11.5,
+        "0.31": 8.0,
+        "0.35": 4.0,
+        "0.65": 4.0,
+        "0.70": 8.0,
+        "0.75": 11.5,
+        "0.78": 12.5,
+        "0.84": 16.0,
+        "1.0": 18.0,
     }
     a["sky_zenith_color"] = {
-        "0.0": [22, 88, 202],
-        "0.16": [40, 96, 186],
-        "0.23": [84, 78, 134],
-        "0.28": [38, 36, 76],
-        "0.35": [7, 13, 32],
-        "0.50": [5, 10, 26],
-        "0.65": [7, 13, 32],
-        "0.72": [42, 40, 80],
-        "0.78": [90, 82, 138],
-        "0.86": [42, 98, 188],
-        "1.0": [22, 88, 202],
+        "0.0": [20, 84, 198],
+        "0.16": [38, 94, 184],
+        "0.23": [80, 74, 132],
+        "0.28": [34, 34, 74],
+        "0.35": [6, 12, 30],
+        "0.50": [4, 9, 24],
+        "0.65": [6, 12, 30],
+        "0.72": [38, 38, 78],
+        "0.78": [86, 78, 136],
+        "0.86": [40, 96, 186],
+        "1.0": [20, 84, 198],
     }
     a["sky_horizon_color"] = {
-        "0.0": [148, 200, 242],
-        "0.14": [196, 212, 232],
-        "0.21": [255, 174, 104],
-        "0.25": [255, 138, 62],
-        "0.29": [194, 96, 62],
-        "0.35": [30, 42, 76],
-        "0.50": [14, 24, 50],
-        "0.65": [30, 42, 76],
-        "0.71": [200, 106, 68],
-        "0.75": [255, 152, 78],
-        "0.80": [255, 188, 122],
-        "0.88": [202, 214, 230],
-        "1.0": [148, 200, 242],
+        "0.0": [142, 196, 240],
+        "0.14": [194, 210, 232],
+        "0.21": [255, 170, 96],
+        "0.25": [255, 134, 54],
+        "0.29": [192, 92, 58],
+        "0.35": [28, 40, 74],
+        "0.50": [12, 22, 48],
+        "0.65": [28, 40, 74],
+        "0.71": [198, 102, 64],
+        "0.75": [255, 148, 72],
+        "0.80": [255, 184, 114],
+        "0.88": [198, 212, 230],
+        "1.0": [142, 196, 240],
     }
     return d
 
 
 def _tune_shadow_lighting(raw: dict) -> dict:
-    """Angled 26-deg dramatic sunlight + rich deep sculpted shadows + vivid warm firelight!"""
+    """
+    34-deg angled cinematic sunlight + deep velvety cool-tinted shadows + warm-sun/cool-shadow
+    photographic contrast + balanced exposure (zero sand/sky blowout!).
+    """
     d = json.loads(json.dumps(raw))
     ls = d.get("minecraft:lighting_settings", {})
     ident = ls.get("description", {}).get("identifier", "").lower()
 
     orb = ls.get("directional_lights", {}).get("orbital", {})
-    orb["orbital_offset_degrees"] = 26.0
+    # Uniform 34-deg orbital tilt across ALL biomes casts long sculptural shadows even at midday!
+    orb["orbital_offset_degrees"] = 34.0
     ls["emissive"] = {"desaturation": 0.02}
     if any(k in ident for k in ("nether", "crimson", "warped", "soulsand", "basalt", "end")):
         return d
 
     orb["sun"] = {
         "illuminance": {
-            "0.0": 138.0,
-            "0.14": 118.0,
-            "0.21": 82.0,
-            "0.25": 48.0,
-            "0.285": 5.0,
+            "0.0": 118.0,
+            "0.14": 104.0,
+            "0.21": 78.0,
+            "0.25": 56.0,
+            "0.285": 6.0,
             "0.298": 0.0,
             "0.702": 0.0,
-            "0.715": 5.0,
-            "0.75": 48.0,
-            "0.79": 82.0,
-            "0.86": 118.0,
-            "1.0": 138.0,
+            "0.715": 6.0,
+            "0.75": 56.0,
+            "0.79": 78.0,
+            "0.86": 104.0,
+            "1.0": 118.0,
         },
         "color": {
-            "0.0": [255, 240, 206],
-            "0.14": [255, 214, 148],
-            "0.21": [255, 170, 84],
-            "0.25": [255, 136, 48],
-            "0.29": [255, 102, 36],
+            "0.0": [255, 242, 214],
+            "0.14": [255, 218, 156],
+            "0.21": [255, 174, 88],
+            "0.25": [255, 142, 54],
+            "0.29": [255, 104, 38],
             "0.50": [255, 118, 48],
-            "0.71": [255, 112, 42],
-            "0.75": [255, 150, 64],
-            "0.80": [255, 190, 110],
-            "0.88": [255, 228, 182],
-            "1.0": [255, 240, 206],
+            "0.71": [255, 114, 44],
+            "0.75": [255, 152, 68],
+            "0.80": [255, 192, 114],
+            "0.88": [255, 230, 186],
+            "1.0": [255, 242, 214],
         },
     }
     orb["moon"] = {
         "illuminance": {
-            "0.0": 0.0, "0.28": 0.0, "0.32": 0.58, "0.50": 0.78, "0.68": 0.58, "0.72": 0.0, "1.0": 0.0,
+            "0.0": 0.0, "0.28": 0.0, "0.32": 0.62, "0.50": 0.84, "0.68": 0.62, "0.72": 0.0, "1.0": 0.0,
         },
-        "color": {"0.0": [154, 188, 255], "1.0": [154, 188, 255]},
+        "color": {"0.0": [156, 192, 255], "1.0": [156, 192, 255]},
     }
-    ls["ambient"] = {"color": "#FFE4C2", "illuminance": 0.025}
-    ls["sky"] = {"intensity": 0.34}  # Deep dramatic sculpted shadows under trees & cliffs!
+    # Cool sky-bounce ambient indigo + low sky indirect fill (0.24) creates crisp, velvety,
+    # dimensional shadows contrasting against warm golden direct sunlight!
+    ls["ambient"] = {"color": "#8AA8D8", "illuminance": 0.018}
+    ls["sky"] = {"intensity": 0.24}
     return d
 
 
 def _tune_realism_color_grading(raw: dict) -> dict:
-    """Uniform ACES filmic tone curve + crisp natural-warm sunlight & deep rich shadows."""
+    """
+    Uniform ACES filmic tone curve + silky unclipped sun-facing highlights +
+    deep velvety cool-tinted cinematic shadows!
+    """
     d = json.loads(json.dumps(raw))
     cg = d.get("minecraft:color_grading_settings", {})
     ident = cg.get("description", {}).get("identifier", "").lower()
@@ -1139,32 +1472,32 @@ def _tune_realism_color_grading(raw: dict) -> dict:
 
     is_cold = any(k in ident for k in ("snow", "cold", "ice", "taiga"))
     is_warm = any(k in ident for k in ("desert", "badlands", "savanna"))
-    temp_k = 6150.0 if is_cold else (5100.0 if is_warm else 5700.0)
+    temp_k = 6200.0 if is_cold else (5150.0 if is_warm else 5750.0)
     cg["color_grading"] = {
         "midtones": {
-            "contrast": [1.14, 1.14, 1.12],
-            "gain": [1.03, 1.02, 0.97] if not is_cold else [1.00, 1.02, 1.05],
+            "contrast": [1.11, 1.11, 1.10],
+            "gain": [1.02, 1.01, 0.98] if not is_cold else [0.99, 1.01, 1.04],
             "gamma": [2.2, 2.2, 2.2],
             "offset": [0.0, 0.0, 0.0],
-            "saturation": [1.15, 1.16, 1.10],
+            "saturation": [1.14, 1.15, 1.09],
         },
         "highlights": {
             "enabled": True,
-            "highlightsMin": 1.18,
-            "contrast": [1.05, 1.05, 1.03],
-            "gain": [1.08, 1.02, 0.91] if not is_cold else [1.03, 1.03, 1.02],
+            "highlightsMin": 1.08,
+            "contrast": [1.03, 1.03, 1.02],
+            "gain": [0.98, 0.95, 0.89] if not is_cold else [0.96, 0.97, 0.99],
             "gamma": [2.2, 2.2, 2.2],
             "offset": [0.0, 0.0, 0.0],
-            "saturation": [1.10, 1.07, 1.03],
+            "saturation": [1.08, 1.05, 1.01],
         },
         "shadows": {
             "enabled": True,
-            "shadowsMax": 0.42,
-            "contrast": [1.17, 1.16, 1.16],
-            "gain": [0.88, 0.87, 0.90],
+            "shadowsMax": 0.36,
+            "contrast": [1.14, 1.13, 1.15],
+            "gain": [0.80, 0.83, 0.91],
             "gamma": [2.2, 2.2, 2.2],
             "offset": [0.0, 0.0, 0.0],
-            "saturation": [1.07, 1.06, 1.07],
+            "saturation": [1.08, 1.07, 1.10],
         },
         "temperature": {"enabled": True, "temperature": temp_k, "type": "color_temperature"},
     }
@@ -1246,38 +1579,39 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v3.1 Sky & Volumetric Clouds Overhaul (fresh UUIDs for clean 1-tap Android import!)
+    # 1. Manifest: v3.2 Water, Sunbeams, Shadows & Clean Sky (fresh UUIDs for clean 1-tap Android import!)
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v3.1 (Sky & Clouds)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v3.2 (Water & Sunbeams)",
             "description": (
-                "v3.1 Sky Overhaul: Razor-sharp round sun & moon, seamless 6-face 1024x1024 3D volumetric "
-                "sunlit cloud cubemap + dynamic day/sunset/night sky lighting, moving clouds, true 1024x1024 "
-                "3D PBR depth, photorealistic grass, bushy 3-layer leaves, silky water & 90 biome fogs!"
+                "v3.2 Realism Upgrade: Zero duplicate vanilla clouds (100% volumetric cloud cubemap only), "
+                "properly scaled round sun + realistic sun-facing glare & volumetric god-rays, silky 22-octave "
+                "ocean/river waves + physics-based optical underwater caustics, 34-deg velvety shadows, "
+                "true 1024x1024 3D PBR depth, photorealistic grass, bushy leaves & 90 biome fogs!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [3, 1, 0],
+            "version": [3, 2, 0],
             "min_engine_version": [1, 21, 120],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v3.1 PBR & Sky Overhaul Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v3.2 PBR, Sky, Water & Sunbeams Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [3, 1, 0],
+                "version": [3, 2, 0],
             }
         ],
         "capabilities": ["pbr"],
         "subpacks": [
             {
                 "folder_name": "smooth_64x",
-                "name": "Android Smooth 64x 3D PBR + Sky Overhaul (Lightweight)",
+                "name": "Android Smooth 64x 3D PBR + Clean Sky & Water (Lightweight)",
                 "memory_tier": 4,
             },
             {
                 "folder_name": "realism_1024_3d",
-                "name": "1024x 3D Realism + Volumetric Sky (Flagship)",
+                "name": "1024x 3D Realism + Volumetric Sky, Water & Sunbeams (Flagship)",
                 "memory_tier": 12,
             },
         ],
@@ -1285,7 +1619,7 @@ def build_1024_3d_realism_pack() -> Path:
     (STAGE_ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     shutil.copy2(PACK_ROOT / "pack_icon.png", STAGE_ROOT / "pack_icon.png")
 
-    # 2. Write Upgraded Vibrant Visuals JSONs (Cubemap Lighting, Crystal-Clear Sky, Deep Shadows, Silky Water, 90 Biome Fogs!)
+    # 2. Write Upgraded Vibrant Visuals JSONs (Cubemap Lighting, Focused Sun Glare, Deep Shadows, Silky Water, 90 Biome Fogs!)
     shutil.copytree(PACK_ROOT / "biomes", STAGE_ROOT / "biomes")
     shutil.copytree(PACK_ROOT / "pbr", STAGE_ROOT / "pbr")
     shutil.copytree(PACK_ROOT / "shadows", STAGE_ROOT / "shadows")
@@ -1319,13 +1653,13 @@ def build_1024_3d_realism_pack() -> Path:
     })
     (STAGE_ROOT / "local_lighting/local_lighting.json").write_text(json.dumps(ll, indent=2) + "\n", encoding="utf-8")
 
-    # Silky realistic water with sparkling caustics!
+    # Silky realistic 22-octave ocean/river waves + physics-based optical caustics (100% schema valid!)
     (STAGE_ROOT / "water").mkdir(parents=True, exist_ok=True)
     for p in sorted((vibrant_src / "water").glob("*.json")):
-        out = _tune_silky_water_with_caustics(json.loads(p.read_text()), octaves=14)
+        out = _tune_silky_water_with_caustics(json.loads(p.read_text()), octaves=22)
         (STAGE_ROOT / "water" / p.name).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
-    # Distinct volumetric fog per biome + strong god-rays!
+    # Distinct volumetric fog per biome + strong sun-facing & underwater god-rays!
     (STAGE_ROOT / "fogs").mkdir(parents=True, exist_ok=True)
     for p in sorted((vibrant_src / "fogs").glob("*.json")):
         out = _tune_biome_fog(json.loads(p.read_text()), density_scale=1.0)
@@ -1487,11 +1821,27 @@ def build_1024_3d_realism_pack() -> Path:
     with ThreadPoolExecutor(max_workers=4) as ex:
         list(ex.map(lambda pair: _upgrade_leaf(pair[1], pair[0]), enumerate(leaf_ts_files)))
 
-    # 7. INSTALL RAZOR-SHARP ROUND SUN & MOON + SEAMLESS 6-FACE 3D VOLUMETRIC CLOUD CUBEMAP + MOVING CLOUDS!
-    print("[1024_3d] Synthesizing zero-halo round sun/moon + seamless 6-face 1024x1024 volumetric cloud cubemap...", flush=True)
+    # 7. OVERWRITE WATER STRIPS + PHYSICS-BASED 32-FRAME OPTICAL UNDERWATER CAUSTICS!
+    print("[1024_3d] Synthesizing silky organic water strips (still/flow) + 32-frame optical caustics...", flush=True)
+    ws_alb, ws_mers, ws_norm = _generate_silky_water_textures(frame_w=256, n_frames=16, flowing=False)
+    wf_alb, wf_mers, wf_norm = _generate_silky_water_textures(frame_w=256, n_frames=16, flowing=True)
+    caustics_256 = _generate_optical_water_caustics(frame_w=256, n_frames=32)
+
+    blk_dir = STAGE_ROOT / "textures/blocks"
+    for prefix, (wa, wm, wn) in (
+        ("water_still_grey", (ws_alb, ws_mers, ws_norm)),
+        ("water_flow_grey", (wf_alb, wf_mers, wf_norm)),
+        ("cauldron_water", (ws_alb, ws_mers, ws_norm)),
+    ):
+        _save_arr(wa, blk_dir / f"{prefix}.png")
+        _save_arr(wm, blk_dir / f"{prefix}_mers.png")
+        _save_arr(wn, blk_dir / f"{prefix}_normal.png")
+
+    # 8. INSTALL PROPERLY SCALED ROUND SUN/MOON + 100%-TRANSPARENT CLOUDS.PNG + SEAMLESS 1024 VOLUMETRIC CUBEMAP!
+    print("[1024_3d] Synthesizing calibrated round sun/moon, transparent clouds.png & 1024x1024 cloud cubemap...", flush=True)
     sun_fancy, sun_vv = _make_round_sun_pair(512)
     moon_fancy, moon_vv = _make_round_moon_pair(256)
-    clouds_moving = _make_sky_scale_moving_clouds_256()
+    clouds_transparent = _make_transparent_clouds_png(256)
     cubemap_faces, sky_pano_preview = _generate_volumetric_cloud_cubemap(1024)
 
     env_dir = STAGE_ROOT / "textures/environment"
@@ -1502,11 +1852,12 @@ def build_1024_3d_realism_pack() -> Path:
     sun_vv.save(env_dir / "sun_vv.png", format="PNG", compress_level=7)
     moon_fancy.save(env_dir / "moon_phases.png", format="PNG", compress_level=7)
     moon_vv.save(env_dir / "moon_phases_vv.png", format="PNG", compress_level=7)
-    clouds_moving.save(env_dir / "clouds.png", format="PNG", compress_level=7)
+    clouds_transparent.save(env_dir / "clouds.png", format="PNG", compress_level=7)
+    caustics_256.save(env_dir / "water_caustics.png", format="PNG", compress_level=7)
     for fi, fimg in enumerate(cubemap_faces):
         fimg.save(cubemap_dir / f"cubemap_{fi}.png", format="PNG", compress_level=7)
 
-    # 8. Embed Smooth 64x 3D PBR Fallback subpack (with matching round sun/moon, 512x volumetric cloud cubemap, grass & leaves!)
+    # 9. Embed Smooth 64x 3D PBR Fallback subpack (matching transparent clouds, optical caustics, silky water, sun & cubemap!)
     smooth_src = DIST_DIR / "VibrantUltra_Cinematic_Golden_Edition.mcpack"
     smooth_sub = STAGE_ROOT / "subpacks" / "smooth_64x"
     if smooth_src.exists():
@@ -1525,18 +1876,31 @@ def build_1024_3d_realism_pack() -> Path:
         sun_vv.save(sm_env / "sun_vv.png", format="PNG", compress_level=7)
         moon_fancy.save(sm_env / "moon_phases.png", format="PNG", compress_level=7)
         moon_vv.save(sm_env / "moon_phases_vv.png", format="PNG", compress_level=7)
-        clouds_moving.save(sm_env / "clouds.png", format="PNG", compress_level=7)
+        clouds_transparent.save(sm_env / "clouds.png", format="PNG", compress_level=7)
+        caustics_128 = _generate_optical_water_caustics(frame_w=128, n_frames=32)
+        caustics_128.save(sm_env / "water_caustics.png", format="PNG", compress_level=7)
         for fi, fimg in enumerate(cubemap_faces):
             f_arr = np.asarray(fimg)
             _save_arr(_resize_array(f_arr, 512, 512, is_normal=False, is_mer=False), sm_cm / f"cubemap_{fi}.png")
-        _save_arr(_resize_array(gt_alb, 64, 64, unsharp=(0.9, 100, 2)), smooth_sub / "textures/blocks/grass_top.png")
-        _save_arr(_resize_array(gt_mers, 64, 64, is_mer=True), smooth_sub / "textures/blocks/grass_top_mers.png")
-        _save_arr(renormalize_normal(_resize_array(gt_norm, 64, 64, is_normal=True)), smooth_sub / "textures/blocks/grass_top_normal.png")
-        _save_arr(_resize_array(gs_alb, 64, 64, unsharp=(0.9, 100, 2)), smooth_sub / "textures/blocks/grass_side.png")
-        _save_arr(_resize_array(gs_mers, 64, 64, is_mer=True), smooth_sub / "textures/blocks/grass_side_mers.png")
-        _save_arr(renormalize_normal(_resize_array(gs_norm, 64, 64, is_normal=True)), smooth_sub / "textures/blocks/grass_side_normal.png")
+        sm_ws_alb, sm_ws_mers, sm_ws_norm = _generate_silky_water_textures(frame_w=64, n_frames=16, flowing=False)
+        sm_wf_alb, sm_wf_mers, sm_wf_norm = _generate_silky_water_textures(frame_w=64, n_frames=16, flowing=True)
+        sm_blk = smooth_sub / "textures/blocks"
+        for prefix, (wa, wm, wn) in (
+            ("water_still_grey", (sm_ws_alb, sm_ws_mers, sm_ws_norm)),
+            ("water_flow_grey", (sm_wf_alb, sm_wf_mers, sm_wf_norm)),
+            ("cauldron_water", (sm_ws_alb, sm_ws_mers, sm_ws_norm)),
+        ):
+            _save_arr(wa, sm_blk / f"{prefix}.png")
+            _save_arr(wm, sm_blk / f"{prefix}_mers.png")
+            _save_arr(wn, sm_blk / f"{prefix}_normal.png")
+        _save_arr(_resize_array(gt_alb, 64, 64, unsharp=(0.9, 100, 2)), sm_blk / "grass_top.png")
+        _save_arr(_resize_array(gt_mers, 64, 64, is_mer=True), sm_blk / "grass_top_mers.png")
+        _save_arr(renormalize_normal(_resize_array(gt_norm, 64, 64, is_normal=True)), sm_blk / "grass_top_normal.png")
+        _save_arr(_resize_array(gs_alb, 64, 64, unsharp=(0.9, 100, 2)), sm_blk / "grass_side.png")
+        _save_arr(_resize_array(gs_mers, 64, 64, is_mer=True), sm_blk / "grass_side_mers.png")
+        _save_arr(renormalize_normal(_resize_array(gs_norm, 64, 64, is_normal=True)), sm_blk / "grass_side_normal.png")
 
-    # 9. Measure exact VRAM & verify every root PNG is strict Power-of-Two (per-frame for strips)
+    # 10. Measure exact VRAM & verify every root PNG is strict Power-of-Two (per-frame for strips)
     root_px, root_cnt, non_pot = 0, 0, []
     for p in (STAGE_ROOT / "textures").rglob("*.png"):
         w, h = Image.open(p).size
@@ -1555,6 +1919,8 @@ def build_1024_3d_realism_pack() -> Path:
     sample_dir = PROJECT_ROOT / "previews" / "realism_1024_3d_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
     sky_pano_preview.save(sample_dir / "sky_day_sunset_panorama.png", format="PNG", compress_level=6)
+    caustics_256.crop((0, 0, 256, 256)).save(sample_dir / "v32_water_caustics_f0.png", format="PNG")
+    Image.fromarray(ws_norm[:256, :256], mode="RGB").save(sample_dir / "v32_water_still_normal_f0.png", format="PNG")
     for rel, out_n in [
         ("textures/blocks/grass_top.png", "grass_top_1024.png"),
         ("textures/blocks/grass_top_normal.png", "grass_top_normal_1024.png"),
@@ -1565,7 +1931,7 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/environment/sun_vv.png", "sun_vv_512.png"),
         ("textures/environment/sun.png", "sun_fancy_512.png"),
         ("textures/environment/moon_phases_vv.png", "moon_phases_vv_1024.png"),
-        ("textures/environment/clouds.png", "clouds_moving_256.png"),
+        ("textures/environment/clouds.png", "clouds_transparent_256.png"),
         ("textures/environment/overworld_cubemap/cubemap_0.png", "cubemap_face0_side_1024.png"),
         ("textures/environment/overworld_cubemap/cubemap_4.png", "cubemap_face4_top_1024.png"),
     ]:
@@ -1573,7 +1939,7 @@ def build_1024_3d_realism_pack() -> Path:
         if sp.exists():
             shutil.copy2(sp, sample_dir / out_n)
 
-    # 10. Package .mcpack + full integrity & reference check!
+    # 11. Package .mcpack + full integrity, schema & visual invariant check!
     out_mcpack = DIST_DIR / "VibrantUltra_1024_3D_Realism.mcpack"
     with zipfile.ZipFile(out_mcpack, "w", allowZip64=True) as zf:
         for p in sorted(STAGE_ROOT.rglob("*")):
@@ -1587,7 +1953,6 @@ def build_1024_3d_realism_pack() -> Path:
         bad = z.testzip()
         assert bad is None, f"Corrupt entry: {bad}"
         names = set(z.namelist())
-        # Verify all 6 cubemap faces + cubemap JSON + dual-pipeline sun & moon exist!
         required_sky = [
             "cubemaps/cubemap.json",
             "textures/environment/sun.png",
@@ -1595,15 +1960,57 @@ def build_1024_3d_realism_pack() -> Path:
             "textures/environment/moon_phases.png",
             "textures/environment/moon_phases_vv.png",
             "textures/environment/clouds.png",
+            "textures/environment/water_caustics.png",
+            "textures/textures_list.json",
         ] + [f"textures/environment/overworld_cubemap/cubemap_{i}.png" for i in range(6)]
         missing_sky = [r for r in required_sky if r not in names]
-        assert not missing_sky, f"Missing sky assets: {missing_sky}"
+        assert not missing_sky, f"Missing sky/water assets: {missing_sky}"
 
-        # Verify sun_vv.png has STRICTLY zero stray outer alpha at corners!
+        # Verify clouds.png is 100% transparent (ZERO duplicate vanilla clouds!)
+        for c_path in ("textures/environment/clouds.png", "subpacks/smooth_64x/textures/environment/clouds.png"):
+            if c_path in names:
+                with z.open(c_path) as f:
+                    c_arr = np.asarray(Image.open(f).convert("RGBA"))
+                    assert int(c_arr[..., 3].max()) == 0, f"{c_path} must be 100% transparent!"
+
+        # Verify sun_vv.png is properly scaled & has zero alpha outside corona_outer
         with z.open("textures/environment/sun_vv.png") as f:
             s_arr = np.asarray(Image.open(f).convert("RGBA"))
             assert int(s_arr[0, 0, 3]) == 0 and int(s_arr[0, -1, 3]) == 0, "sun_vv corners must be alpha=0!"
             assert int(s_arr[256, 256, 3]) == 255, "sun_vv center must be opaque!"
+            assert int(s_arr[256, 40, 3]) == 0, "sun_vv outer margin must be alpha=0!"
+
+        # Verify water_caustics.png is vertical strip of 32 square frames <= 8192 & registered in textures_list.json
+        tlist = json.loads(z.read("textures/textures_list.json"))
+        assert "textures/environment/water_caustics" in tlist, "water_caustics missing from textures_list.json!"
+        with z.open("textures/environment/water_caustics.png") as f:
+            cw, ch = Image.open(f).size
+            assert cw == 256 and ch == 8192, f"Expected 256x8192 caustics, got {cw}x{ch}"
+
+        # Strict Bedrock schema validation on ALL water/*.json & atmospherics/*.json!
+        caustics_ref = None
+        for n in sorted(names):
+            if n.startswith("water/") and n.endswith(".json"):
+                ws = json.loads(z.read(n))["minecraft:water_settings"]
+                w = ws["waves"]
+                c = ws["caustics"]
+                assert w["enabled"] is True, f"{n}: waves must be enabled"
+                assert 0.0 <= w["depth"] <= 3.0, f"{n}: depth out of range"
+                assert 0.01 <= w["frequency"] <= 3.0, f"{n}: frequency {w['frequency']} out of [0.01, 3.0]"
+                assert 1 <= w["octaves"] <= 30, f"{n}: octaves out of [1, 30]"
+                assert 1.0 <= w["shape"] <= 10.0, f"{n}: shape out of [1, 10]"
+                assert 0.01 <= w["speed"] <= 10.0, f"{n}: speed out of [0.01, 10]"
+                if caustics_ref is None:
+                    caustics_ref = c
+                else:
+                    assert c == caustics_ref, f"{n}: caustics must be identical across all biomes!"
+            elif n.startswith("atmospherics/") and n.endswith(".json"):
+                a = json.loads(z.read(n))["minecraft:atmosphere_settings"]
+                for k, hi in (("rayleigh_strength", 11.0), ("sun_mie_strength", 60.0), ("moon_mie_strength", 20.0), ("sun_glare_shape", 50.0)):
+                    val = a.get(k)
+                    if isinstance(val, dict):
+                        for kv in val.values():
+                            assert 0.0 <= kv <= hi, f"{n}: {k}={kv} > {hi}"
 
         bad_refs = []
         for n in names:
@@ -1626,7 +2033,7 @@ def build_1024_3d_realism_pack() -> Path:
     size_mb = out_mcpack.stat().st_size / (1024.0 * 1024.0)
     print(
         f"\n[1024_3d] BUILT {out_mcpack.name} | {total_files:,d} files | {size_mb:.1f} MB | "
-        f"testzip=OK | bad_refs=0 in {time.perf_counter()-t0:.1f}s",
+        f"testzip=OK | bad_refs=0 | schemas=OK in {time.perf_counter()-t0:.1f}s",
         flush=True,
     )
     shutil.rmtree(STAGE_ROOT)
