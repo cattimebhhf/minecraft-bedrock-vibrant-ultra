@@ -108,6 +108,7 @@ MID_512_BLOCKS: Set[str] = {
     "huge_fungus/stripped_warped_stem_side", "huge_fungus/stripped_warped_stem_top",
     "huge_fungus/warped_planks",
     "purpur_pillar_top", "chorus_plant", "chorus_flower", "chorus_flower_dead",
+    "endframe_top", "endframe_side", "endframe_eye", "dragon_egg", "end_portal", "end_rod",
     # New 2025-2026 biomes key blocks
     "resin_block", "resin_bricks", "chiseled_resin_bricks",
     "creaking_heart_side_active", "creaking_heart_side_dormant", "creaking_heart_side_inactive",
@@ -117,9 +118,10 @@ MID_512_BLOCKS: Set[str] = {
     "brittle_ice_0", "brittle_ice_1", "brittle_ice_2", "brittle_ice_3",
 }
 
-# Hero animated flipbooks kept at 256px/frame (water, primary swaying grass/seagrass, pulsing magma & Nether stems)
+# Hero animated flipbooks kept at 256px/frame (water, molten lava, primary swaying grass/seagrass, pulsing magma & Nether stems)
 HERO_256_FLIPBOOKS: Set[str] = {
     "water_still_grey", "water_flow_grey",
+    "lava_still", "lava_flow",
     "tallgrass", "double_plant_grass_top", "double_plant_grass_bottom",
     "seagrass",
     "magma", "huge_fungus/crimson_log_side", "huge_fungus/warped_stem_side",
@@ -171,10 +173,15 @@ def _target_dims_1024_opt(
     ):
         return w, h, False, 1
 
-    # Held Swords = FULL 1024x1024; tiny inventory armor icons = 256x256
+    # Held Swords = FULL 1024x1024; hero Ender Eye / Ender Pearl = 512x512; inventory armor icons = 256x256
     if base_rel.startswith("textures/items/"):
         stem = Path(base_rel).stem.lower()
-        cap = 1024 if stem.endswith("_sword") else 256
+        if stem.endswith("_sword"):
+            cap = 1024
+        elif stem in ("ender_eye", "ender_pearl"):
+            cap = 512
+        else:
+            cap = 256
         if max(w, h) <= cap:
             return w, h, False, 1
         s = cap / float(max(w, h))
@@ -188,9 +195,9 @@ def _target_dims_1024_opt(
         s = cap / float(max(w, h))
         return max(16, int(round(w * s))), max(16, int(round(h * s))), False, 1
 
-    # Entities / Mobs: Bosses 512px, iconic mobs 256px, secondary mobs 128px
+    # Entities / Mobs: Bosses & End Portal starfield = 512px, iconic mobs = 256px, secondary mobs = 128px
     if base_rel.startswith("textures/entity/"):
-        if any(b in base_rel for b in ("dragon/dragon", "warden/warden", "wither_boss/wither")):
+        if any(b in base_rel for b in ("dragon/dragon", "warden/warden", "wither_boss/wither", "end_portal")):
             cap = 512
         elif any(m in base_rel for m in ("creeper/", "enderman/", "zombie/", "skeleton/", "wolf/", "fox/", "cow/", "pig/", "sheep/", "horse2/", "cat/")):
             cap = 256
@@ -267,7 +274,7 @@ def _resize_in_place(
             out[..., 2] = g
 
     mode = "L" if out.ndim == 2 else ("RGBA" if out.shape[2] == 4 else "RGB")
-    Image.fromarray(out, mode=mode).save(path, format="PNG", compress_level=(7 if is_normal else 9))
+    Image.fromarray(out, mode=mode).save(path, format="PNG", compress_level=5)
     return 1
 
 

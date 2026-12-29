@@ -1,0 +1,62 @@
+{
+  "version": "4.1.0",
+  "root_1024_vram_mb": 2613,
+  "android_1024_opt": {
+    "resized_pngs": 2787,
+    "hero_1024_blocks": 73,
+    "before_vram_mb": 7099.2,
+    "after_vram_mb": 2613.5,
+    "vram_saved_pct": 63.2,
+    "before_atlas_mpx": 354.4,
+    "after_atlas_mpx": 143.5,
+    "atlas_16k_pct": 53.5
+  },
+  "subpacks": {
+    "pro_512x": {
+      "overridden_pngs": 274,
+      "overridden_ts": 91,
+      "raw_vram_mb": 1540
+    },
+    "ultra_256x": {
+      "overridden_pngs": 837,
+      "overridden_ts": 275,
+      "raw_vram_mb": 740
+    },
+    "hd_128x": {
+      "overridden_pngs": 1358,
+      "overridden_ts": 448,
+      "raw_vram_mb": 334
+    },
+    "smooth_64x": {
+      "overridden_pngs": 3378,
+      "overridden_ts": 1117,
+      "raw_vram_mb": 125
+    }
+  },
+  "leaves_v40": {
+    "botanical_leaves_1024": 35,
+    "extra_foliage_256": 12,
+    "leaf_litter_item_64": 1,
+    "textures_list_entries": 62
+  },
+  "rtx_v40": {
+    "pbr_fallback_updated": 1,
+    "cubemap_ibl_updated": 1,
+    "local_lights_total": 96,
+    "local_point_lights": 82,
+    "local_static_lights": 14,
+    "water_mirror_polished": 3,
+    "metals_and_gear_polished": 131,
+    "crystal_glass_ice_polished": 47,
+    "stone_glaze_wet_polished": 105,
+    "botanical_sss_calibrated": 138,
+    "hdr_emissive_boosted": 101,
+    "total_mers_polished": 498
+  },
+  "dimensions_v41": {
+    "v41_assets_overhauled": 31,
+    "v41_nether_smoke_fogs": 10,
+    "v41_end_sky_and_portal_env": 4
+  },
+  "textures_list_count": 1158
+}

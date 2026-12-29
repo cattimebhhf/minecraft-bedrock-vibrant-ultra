@@ -1108,11 +1108,15 @@ def _make_bright_nether_atmos(ident: str, zenith: list, horizon: list) -> dict:
 # 4. MASTER v3.8 INSTALLER (RUNS RIGHT BEFORE biomes_client.json & subpacks!)
 # ---------------------------------------------------------------------------
 
-def install_nether_end_overhaul_v38(stage_root: Path) -> Dict[str, int]:
+def install_nether_end_overhaul_v38(
+    stage_root: Path,
+    skip_stems: Optional[set] = None,
+    skip_end_sky: bool = False,
+) -> Dict[str, int]:
     """
     Installs complete v3.8 Nether & The End overhaul into stage_root:
       - Bright Colorful Gargantua Black Hole sky (end_sky.png 1024x1024 + end_flash.png 512x512 + portal)
-      - 38 sculpted 1024x/512x 3D PBR Nether & The End block texture sets
+      - 52 sculpted 1024x/512x 3D PBR Nether & The End block texture sets
       - Bright, luminous, colorful Nether (5 biomes) & The End lighting, atmospherics, fogs & color grading!
     """
     blk = stage_root / "textures/blocks"
@@ -1122,15 +1126,16 @@ def install_nether_end_overhaul_v38(stage_root: Path) -> Dict[str, int]:
     hf.mkdir(parents=True, exist_ok=True)
     env.mkdir(parents=True, exist_ok=True)
 
-    # A. Bright Colorful Black Hole The End Sky + Hero Flash + Aurora Portal
-    end_sky = generate_black_hole_end_sky_1024(1024)
-    end_flash = generate_black_hole_end_flash_512(512)
-    end_portal = generate_aurora_end_portal_colors(16)
-    end_sky.save(env / "end_sky.png", format="PNG", compress_level=6)
-    end_flash.save(env / "end_flash.png", format="PNG", compress_level=6)
-    end_portal.save(env / "end_portal_colors.png", format="PNG", compress_level=6)
+    # A. Bright Colorful Black Hole The End Sky + Hero Flash + Aurora Portal (skipped when v4.1 overrides)
+    if not skip_end_sky:
+        end_sky = generate_black_hole_end_sky_1024(1024)
+        end_flash = generate_black_hole_end_flash_512(512)
+        end_portal = generate_aurora_end_portal_colors(16)
+        end_sky.save(env / "end_sky.png", format="PNG", compress_level=6)
+        end_flash.save(env / "end_flash.png", format="PNG", compress_level=6)
+        end_portal.save(env / "end_portal_colors.png", format="PNG", compress_level=6)
 
-    # B. Sculpted 3D PBR Overhaul of ALL 38 Core Nether & The End Block Textures!
+    # B. Sculpted 3D PBR Overhaul of ALL Core Nether & The End Block Textures!
     # (folder, stem, builder_callable, has_sss)
     block_jobs = [
         # Core Nether terrain & stones (1024x1024 hero!)
@@ -1189,6 +1194,8 @@ def install_nether_end_overhaul_v38(stage_root: Path) -> Dict[str, int]:
         (blk, "chorus_flower",                    lambda: _make_chorus(512,  "flower",             7041), False),
         (blk, "chorus_flower_dead",               lambda: _make_chorus(512,  "flower_dead",        7042), False),
     ]
+    if skip_stems:
+        block_jobs = [j for j in block_jobs if j[1] not in skip_stems]
 
     def _run_blk(job):
         folder, stem, fn, has_sss = job
@@ -1201,7 +1208,7 @@ def install_nether_end_overhaul_v38(stage_root: Path) -> Dict[str, int]:
         _write_ts(folder, stem, has_sss=has_sss)
         return 1
 
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=8) as ex:
         n_blocks = sum(ex.map(_run_blk, block_jobs))
 
     # C. BRIGHT, VIBRANT NETHER (5 BIOMES) & THE END LIGHTING!
