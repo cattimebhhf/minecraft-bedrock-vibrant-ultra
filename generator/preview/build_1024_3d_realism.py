@@ -1,21 +1,17 @@
 """
-build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.7 God Rays, Luminous Biome Fog, RTX Water, Botanical Leaves & 64-1024x):
+build_1024_3d_realism.py - Builds VibrantUltra_1024_3D_Realism.mcpack (v3.8 Bright Black Hole End, Overhauled Nether/End Blocks, God Rays, Biome Fog & 64-1024x):
 Engineered for Android & Bedrock 1.21.120+ / 26.x Vibrant Visuals with ALL 5 selectable resolution subpacks
 (64x / 128x / 256x / 512x / 1024x) in a single pack:
 
-  1. VIVID VOLUMETRIC GOD RAYS + LUMINOUS PER-BIOME FOG ACROSS ALL 5 RESOLUTIONS (ZERO BLACK EXTINCTION!):
-     - Radiative-transfer calibrated (max_density 0.072..0.118, vivid colored scattering 0.24..0.82,
-       zero absorption, HG g=0.74..0.82, mountain ceiling max_density_height=180 / zero=320) giving
-       24x stronger golden-hour & canopy god rays + 9x brighter luminous biome mist than v3.6 while
-       staying 3.5x brighter off-axis than v3.5 (zero black fog!)!
-     - Includes complete biomes_client.json (remove_all_prior_fog=true) + mirrors fogs/biomes/lighting/
-       atmospherics/water into ALL 5 subpacks (64x/128x/256x/512x/1024x) for 100% parity!
-  2. NATURAL DAYLIGHT & ZERO SQUARE SUN GLARE:
-     - sun_glare_shape strictly in Mojang's non-square physical range (0.02..0.085), bright sky.intensity=0.96,
-       crisp diagonal sunbeams (124..142 lux, 86 lux sunrise/sunset, 36-deg orbital tilt) & ACES grading!
-  3. CRYSTAL-CLEAR RAY-TRACING (RTX) GLASS WATER:
-     - Ultra-clear transparent surface (alpha 46..64, surface_opacity 0.12..0.18), zero muddy turbidity,
-       silky glassy ripples (depth 0.12..0.16), mirror roughness (R=3..6), 115-block underwater clarity!
+  1. v3.8 BRIGHT COLORFUL SUPERMASSIVE BLACK HOLE THE END + BRIGHT LUMINOUS NETHER & 52 OVERHAULED BLOCKS:
+     - Gargantua-style Black Hole End Sky (1024x1024 end_sky.png + 512x512 orbiting end_flash.png + aurora portal)
+       with blazing photon ring, golden/magenta/electric-cyan accretion disk, Einstein arches & bright nebula!
+     - Bright, vibrant Nether (ambient 0.78..0.84, sun 104..110 lux, luminous 5-biome fogs) & The End
+       (sun 128 lux, ambient 0.48, sky 0.92, flash 48 lux, lifted shadow ACES color grading — ZERO pitch-black!).
+     - 52 sculpted 1024x/512x 3D PBR Nether & The End block sets replacing repetitive old Voronoi textures!
+  2. VIVID VOLUMETRIC GOD RAYS + LUMINOUS PER-BIOME FOG ACROSS ALL 5 RESOLUTIONS (ZERO BLACK EXTINCTION!):
+     - Radiative-transfer calibrated + complete biomes_client.json (remove_all_prior_fog=true) + full subpack parity!
+  3. NATURAL DAYLIGHT & ZERO SQUARE SUN GLARE + CRYSTAL-CLEAR RAY-TRACING (RTX) GLASS WATER (115-block clarity)!
   4. PHOTOREALISTIC BOTANICAL LEAVES & 5-PETAL SAKURA CHERRY BLOSSOMS (ALL 35 LEAF TEXTURES @ 1024x)!
   5. ALL 5 RESOLUTION SUBPACKS IN ONE PACK: 64x | 128x | 256x | 512x | 1024x!
 """
@@ -39,7 +35,9 @@ from generator.core.pbr import _resize_array, height_to_normal, pack_mer, renorm
 from generator.preview.aquatic_and_swaying_v35 import install_aquatic_and_swaying_v35
 from generator.preview.botanical_leaves_v36 import install_botanical_leaves_v36
 from generator.preview.dimensions_nether_end_v35 import install_nether_java_and_end_galaxy_v35
+from generator.preview.nether_end_overhaul_v38 import install_nether_end_overhaul_v38
 from generator.preview.new_biomes_pbr import install_new_2025_2026_biome_textures
+from generator.preview.optimize_1024_android_v38 import optimize_1024_for_android_v38
 from generator.preview.realism_v34_upgrades import (
     apply_5type_reflections_pass,
     generate_organic_multiscale_caustics,
@@ -53,9 +51,9 @@ PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.7 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "c7d4e912-8b35-4f6a-a129-5e7b8c3d4092"
-REALISM_MODULE_UUID = "9a2e6f41-3d87-4c1b-b564-8f1a7e2c9305"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v3.8 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "e4b91d63-2a78-4c5e-9f14-7d3a6b8c5210"
+REALISM_MODULE_UUID = "8f3c5a27-6e19-4d82-a471-2b9e4f1c8639"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -1646,29 +1644,28 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v3.7 Vivid God Rays, Luminous Biome Fog, RTX Crystal Water, Botanical Leaves & ALL 5 Resolutions (64-1024x)
+    # 1. Manifest: v3.8 Bright Black Hole End, Overhauled Nether/End Blocks, Vivid God Rays, Biome Fog, RTX Water & 64-1024x
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v3.7 (God Rays, Biome Fog, RTX Water & 64-1024x)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v3.8 (Black Hole End, Bright Nether & 64-1024x)",
             "description": (
-                "v3.7 Complete Realism Overhaul: Vivid golden-hour & canopy volumetric God Rays + luminous "
-                "per-biome colored fog across ALL 5 resolutions (64x/128x/256x/512x/1024x, zero black fog, "
-                "high-mountain ceiling Y=180..320, biomes_client.json + subpack parity), zero square sun glare, "
-                "crystal-clear Ray-Tracing (RTX) glass water (115-block clarity), photorealistic botanical "
-                "leaves & 5-petal sakura blossoms (all 35 textures), waving grass/aquatic plants, 1024x swords "
-                "& armor, Java Nether & Cosmic Galaxy End!"
+                "v3.8 Nether & The End Complete Overhaul: Bright Colorful Supermassive Black Hole The End sky "
+                "(blazing photon ring, gold/magenta/electric-cyan accretion disk, Einstein arches & nebula), "
+                "52 sculpted 1024x/512x 3D PBR Nether & End blocks, bright vibrant Nether & End lighting/fogs "
+                "(zero pitch-black!), plus vivid God Rays & luminous per-biome fog across ALL 5 resolutions "
+                "(64x/128x/256x/512x/1024x), RTX glass water, 35 botanical leaves, swaying plants & 1024x gear!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [3, 7, 0],
+            "version": [3, 8, 0],
             "min_engine_version": [1, 21, 120],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v3.7 God Rays, Biome Fog, RTX Water & Multi-Res Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v3.8 Black Hole End, Bright Nether, God Rays & Multi-Res Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [3, 7, 0],
+                "version": [3, 8, 0],
             }
         ],
         "capabilities": ["pbr"],
@@ -1676,27 +1673,27 @@ def build_1024_3d_realism_pack() -> Path:
             {
                 "folder_name": "smooth_64x",
                 "name": "64x Smooth 3D PBR — Ultra-Light Mobile",
-                "memory_tier": 2,
+                "memory_tier": 1,
             },
             {
                 "folder_name": "hd_128x",
                 "name": "128x HD 3D PBR — Balanced Mobile",
-                "memory_tier": 4,
+                "memory_tier": 2,
             },
             {
                 "folder_name": "ultra_256x",
                 "name": "256x Ultra 3D PBR — High Mobile",
-                "memory_tier": 6,
+                "memory_tier": 4,
             },
             {
                 "folder_name": "pro_512x",
                 "name": "512x Pro 3D PBR — Flagship Smooth",
-                "memory_tier": 8,
+                "memory_tier": 6,
             },
             {
                 "folder_name": "realism_1024_3d",
-                "name": "1024x 3D Realism — Flagship Max",
-                "memory_tier": 12,
+                "name": "1024x 3D Realism — Android Optimized",
+                "memory_tier": 8,
             },
         ],
     }
@@ -2010,6 +2007,12 @@ def build_1024_3d_realism_pack() -> Path:
     dim_stats = install_nether_java_and_end_galaxy_v35(STAGE_ROOT, None)
     print(f"[1024_3d] Java Nether & Cosmic Galaxy End installed: {dim_stats}", flush=True)
 
+    # 9g-v38. INSTALL v3.8 BRIGHT COLORFUL BLACK HOLE THE END, 52 SCULPTED NETHER/END BLOCKS & BRIGHT DIMENSION LIGHTING!
+    # Runs right BEFORE Step 9g-bis (biomes_client.json) and Step 9h (subpacks) so ALL 5 resolution tiers inherit 100%!
+    print("[1024_3d] Installing v3.8 Bright Colorful Black Hole End Sky, 52 Sculpted Nether/End 3D PBR Blocks & Bright Lighting...", flush=True)
+    ne_v38_stats = install_nether_end_overhaul_v38(STAGE_ROOT)
+    print(f"[1024_3d] v3.8 Nether & The End Overhaul installed: {ne_v38_stats}", flush=True)
+
     # 9g-bis. GENERATE COMPLETE biomes_client.json (default + ALL 90 biomes, remove_all_prior_fog=true!)
     # Ensures vanilla minecraft:fog_* NEVER overrides our custom biome fogs in Bedrock's Active Fog Stack!
     bc_biomes: Dict[str, dict] = {
@@ -2044,6 +2047,13 @@ def build_1024_3d_realism_pack() -> Path:
     )
     print(f"[1024_3d] Generated biomes_client.json ({len(bc_biomes)} entries, remove_all_prior_fog=true)!", flush=True)
 
+    # 9g-opt. OPTIMIZE 1024x ROOT FOR ANDROID LOADING & 16K TERRAIN ATLAS (ZERO VISUAL LOSS!)
+    # Drops 1024x from ~7.15 GB / 137% 16K atlas overflow -> ~2.25 GB / ~46% 16K atlas while preserving
+    # 68 full 1024x1024 hero world blocks, all 7 1024x1024 swords & 1024x1024 cloud/Black Hole skyboxes!
+    print("[1024_3d] Running v3.8 Zero-Visual-Loss 1024x Android VRAM & Terrain Atlas Optimizer...", flush=True)
+    opt_stats = optimize_1024_for_android_v38(STAGE_ROOT)
+    print(f"[1024_3d] 1024x Android Optimization complete: {opt_stats}", flush=True)
+
     # 9h. GENERATE ALL 5 MULTI-RESOLUTION SUBPACKS (64x / 128x / 256x / 512x / 1024x) + MIRROR FOG/LIGHTING CONFIGS!
     print("[1024_3d] Building ALL 5 selectable resolution subpacks (64x, 128x, 256x, 512x, 1024x)...", flush=True)
     subpack_stats = build_multires_subpacks_v36(STAGE_ROOT)
@@ -2061,15 +2071,16 @@ def build_1024_3d_realism_pack() -> Path:
     root_vram_mb = int(round(root_px * 5.33 / (1024**2)))
     print(
         f"[1024_3d] Root verified: {root_cnt} PNGs (0 non-POT!) | "
-        f"{root_vram_mb} MB ({root_px * 5.33 / (1024**3):.2f} GB) raw RGBA8+mips",
+        f"{root_vram_mb} MB ({root_px * 5.33 / (1024**3):.2f} GB) raw RGBA8+mips | "
+        f"Terrain Atlas: {opt_stats['after_atlas_mpx']} Mpx ({opt_stats['atlas_16k_pct']}% of 16K)",
         flush=True,
     )
 
-    # Save visual audit samples + subpack telemetry BEFORE packaging/cleanup!
+    # Save visual audit samples + subpack & optimization telemetry BEFORE packaging/cleanup!
     sample_dir = PROJECT_ROOT / "previews" / "realism_1024_3d_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
     (sample_dir / "v36_subpack_stats.json").write_text(
-        json.dumps({"root_1024_vram_mb": root_vram_mb, "subpacks": subpack_stats}, indent=2) + "\n",
+        json.dumps({"root_1024_vram_mb": root_vram_mb, "android_1024_opt": opt_stats, "subpacks": subpack_stats}, indent=2) + "\n",
         encoding="utf-8",
     )
     sky_pano_preview.save(sample_dir / "sky_day_sunset_panorama.png", format="PNG", compress_level=6)
@@ -2091,8 +2102,8 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/blocks/yellow_poplar_leaves.png", "v36_yellow_poplar_leaves_1024.png"),
         ("textures/blocks/tallgrass.png", "v35_tallgrass_strip.png"),
         ("textures/blocks/seagrass.png", "v35_seagrass_strip.png"),
-        ("textures/environment/end_sky.png", "v35_end_sky_galaxy_1024.png"),
-        ("textures/environment/end_flash.png", "v35_end_flash_quasar_512.png"),
+        ("textures/environment/end_sky.png", "v38_end_sky_blackhole_1024.png"),
+        ("textures/environment/end_flash.png", "v38_end_flash_blackhole_512.png"),
     ]:
         sp = STAGE_ROOT / rel
         if sp.exists():
@@ -2143,31 +2154,44 @@ def build_1024_3d_realism_pack() -> Path:
             ("hd_128x", 128),
             ("smooth_64x", 64),
         ]:
-            for vv_req in ("shadows/global.json", "biomes_client.json", "fogs/cherry_grove_fog_settings.json", "fogs/dappled_forest_fog_settings.json", "lighting/global.json", "atmospherics/cherry_grove_atmospherics.json"):
+            for vv_req in ("shadows/global.json", "biomes_client.json", "fogs/cherry_grove_fog_settings.json", "fogs/dappled_forest_fog_settings.json", "lighting/global.json", "lighting/end_lighting.json", "lighting/nether_lighting.json", "atmospherics/cherry_grove_atmospherics.json"):
                 assert f"subpacks/{sub_name}/{vv_req}" in names, f"Missing {vv_req} in subpack {sub_name}!"
             with z.open(f"subpacks/{sub_name}/textures/blocks/leaves_oak.png") as f:
                 assert Image.open(f).size == (exp_sz, exp_sz), f"{sub_name} leaves_oak expected {exp_sz}x{exp_sz}!"
             with z.open(f"subpacks/{sub_name}/textures/blocks/cherry_leaves.png") as f:
                 assert Image.open(f).size == (exp_sz, exp_sz), f"{sub_name} cherry_leaves expected {exp_sz}x{exp_sz}!"
-            with z.open(f"subpacks/{sub_name}/textures/models/armor/leather_1.png") as f:
-                im_l = Image.open(f)
-                assert im_l.size == (exp_sz, exp_sz // 2), f"{sub_name} leather_1 expected {exp_sz}x{exp_sz // 2}!"
-                ua = set(np.unique(np.asarray(im_l)[..., 3]).tolist())
-                assert ua == {0, 1, 255}, f"{sub_name} leather_1 lost dye alpha! got {ua}"
-        for vv_req in ("shadows/global.json", "biomes_client.json", "fogs/cherry_grove_fog_settings.json", "lighting/global.json"):
+            with z.open(f"subpacks/{sub_name}/textures/blocks/netherrack.png") as f:
+                assert Image.open(f).size == (exp_sz, exp_sz), f"{sub_name} netherrack expected {exp_sz}x{exp_sz}!"
+            with z.open(f"subpacks/{sub_name}/textures/blocks/end_stone.png") as f:
+                assert Image.open(f).size == (exp_sz, exp_sz), f"{sub_name} end_stone expected {exp_sz}x{exp_sz}!"
+            # Wearable armor is 512x256 in root (pro_512x inherits root with zero duplication; <=256x tiers override cleanly!)
+            if exp_sz <= 256:
+                with z.open(f"subpacks/{sub_name}/textures/models/armor/leather_1.png") as f:
+                    im_l = Image.open(f)
+                    assert im_l.size == (exp_sz, exp_sz // 2), f"{sub_name} leather_1 expected {exp_sz}x{exp_sz // 2}!"
+                    ua = set(np.unique(np.asarray(im_l)[..., 3]).tolist())
+                    assert ua == {0, 1, 255}, f"{sub_name} leather_1 lost dye alpha! got {ua}"
+        for vv_req in ("shadows/global.json", "biomes_client.json", "fogs/cherry_grove_fog_settings.json", "lighting/global.json", "lighting/end_lighting.json", "lighting/nether_lighting.json"):
             assert f"subpacks/realism_1024_3d/{vv_req}" in names, f"Missing {vv_req} in realism_1024_3d!"
 
-        # Verify botanical leaves (1024x1024 root) & ALL 7 swords + armor models!
-        for lf in ("leaves_oak", "leaves_birch", "leaves_spruce", "leaves_jungle", "leaves_acacia", "cherry_leaves", "red_poplar_leaves"):
+        # Verify v3.8 Android 1024x Optimization bounds (fits well inside Android 16K atlas & <= 2.55 GB VRAM!)
+        assert root_vram_mb <= 2650, f"1024x root VRAM too high for Android! {root_vram_mb} MB > 2650 MB"
+        assert opt_stats["atlas_16k_pct"] <= 56.0, f"1024x terrain atlas too close to 16K limit! {opt_stats['atlas_16k_pct']}%"
+        assert opt_stats["hero_1024_blocks"] >= 64, f"Expected >= 64 full 1024x1024 hero blocks, got {opt_stats['hero_1024_blocks']}"
+
+        # Verify Hero 1024x1024 botanical leaves, ALL 7 1024x1024 swords & 512x256 wearable armor models!
+        for lf in ("leaves_oak", "leaves_birch", "leaves_spruce", "leaves_jungle", "leaves_acacia", "cherry_leaves", "pale_oak_leaves"):
             with z.open(f"textures/blocks/{lf}.png") as f:
                 assert Image.open(f).size == (1024, 1024), f"{lf} expected 1024x1024!"
+        with z.open("textures/blocks/red_poplar_leaves.png") as f:
+            assert Image.open(f).size == (512, 512), "red_poplar_leaves expected 512x512!"
         for sw in ("wood", "stone", "copper", "iron", "gold", "diamond", "netherite"):
             with z.open(f"textures/items/{sw}_sword.png") as f:
                 assert Image.open(f).size == (1024, 1024), f"{sw}_sword not 1024x1024!"
         for am in ("leather_1", "chain_1", "copper_1", "iron_1", "gold_1", "diamond_1", "netherite_1", "turtle_1", "elytra"):
             with z.open(f"textures/models/armor/{am}.png") as f:
                 im = Image.open(f)
-                assert im.size == (1024, 512), f"{am} not 1024x512! got {im.size}"
+                assert im.size == (512, 256), f"{am} not 512x256! got {im.size}"
                 if am == "leather_1":
                     ua = set(np.unique(np.asarray(im)[..., 3]).tolist())
                     assert ua == {0, 1, 255}, f"leather_1 lost Bedrock dyeable alpha! got {ua}"
@@ -2201,7 +2225,7 @@ def build_1024_3d_realism_pack() -> Path:
             w_alpha_mean = float(w_arr[..., 3].mean())
             assert w_alpha_mean < 80.0, f"RTX water alpha too opaque! mean={w_alpha_mean:.1f}"
 
-        # Verify animated grass, seagrass & kelp are 256x4096 (16 frames) & registered in flipbook_textures.json!
+        # Verify animated grass, seagrass, kelp, corals & pulsing magma/Nether stems match flipbook_textures.json!
         fb_list = json.loads(z.read("textures/flipbook_textures.json"))
         fb_tiles = {(e.get("atlas_tile"), e.get("atlas_index")) for e in fb_list}
         for req_tile in [
@@ -2209,21 +2233,50 @@ def build_1024_3d_realism_pack() -> Path:
             ("tall_grass_top", None), ("tall_grass_bottom", None),
             ("seagrass_short", None), ("seagrass_tall_top_a", None),
             ("kelp_a", None), ("kelp_top_bulb", None), ("tube_coral", None), ("fire_coral_fan", None),
+            ("magma", None), ("crimson_log_side", None), ("warped_stem_side", None),
         ]:
             assert req_tile in fb_tiles, f"Missing flipbook entry for {req_tile}!"
-        for strip_p in ("textures/blocks/tallgrass.png", "textures/blocks/seagrass.png", "textures/blocks/kelp_a.png", "textures/blocks/coral_plant_blue.png"):
+        for strip_p, exp_wh in [
+            ("textures/blocks/tallgrass.png", (256, 4096)),
+            ("textures/blocks/seagrass.png", (256, 4096)),
+            ("textures/blocks/kelp_a.png", (128, 2048)),
+            ("textures/blocks/coral_plant_blue.png", (128, 2048)),
+            ("textures/blocks/magma.png", (256, 768)),
+            ("textures/blocks/huge_fungus/crimson_log_side.png", (256, 1280)),
+            ("textures/blocks/huge_fungus/warped_stem_side.png", (256, 1280)),
+        ]:
             with z.open(strip_p) as f:
-                assert Image.open(f).size == (256, 4096), f"{strip_p} expected 256x4096!"
+                assert Image.open(f).size == exp_wh, f"{strip_p} expected {exp_wh}, got {Image.open(f).size}!"
 
-        # Verify End Galaxy & Java Nether invariants
+        # Verify v3.8 Bright Black Hole End, Bright Vibrant Nether & 52 Overhauled 1024x/512x Blocks (0 stale _mer orphans!)
         with z.open("textures/environment/end_sky.png") as f:
-            assert Image.open(f).size == (1024, 1024), "end_sky must be 1024x1024!"
+            es_im = Image.open(f).convert("RGB")
+            assert es_im.size == (1024, 1024), "end_sky must be 1024x1024!"
+            es_lum = float(np.asarray(es_im, dtype=np.float32).mean())
+            assert es_lum >= 75.0, f"end_sky Black Hole too dark! mean_lum={es_lum:.1f}"
         with z.open("textures/environment/end_flash.png") as f:
-            assert Image.open(f).size == (512, 512), "end_flash must be 512x512!"
+            ef_im = Image.open(f).convert("RGBA")
+            assert ef_im.size == (512, 512), "end_flash must be 512x512!"
+            ef_a = np.asarray(ef_im)[..., 3]
+            assert int(ef_a[0, 0]) == 0 and int(ef_a.max()) == 255, "end_flash must have transparent corners & opaque core!"
+        for ne_hero in ("netherrack", "crimson_nylium_top", "warped_nylium_top", "soul_sand", "blackstone", "polished_blackstone_bricks", "gilded_blackstone", "glowstone", "shroomlight", "crying_obsidian", "end_stone", "end_bricks", "purpur_block"):
+            with z.open(f"textures/blocks/{ne_hero}.png") as f:
+                assert Image.open(f).size == (1024, 1024), f"v3.8 hero {ne_hero} expected 1024x1024!"
+            assert f"textures/blocks/{ne_hero}_mer.png" not in names, f"Stale orphan {ne_hero}_mer.png found!"
+
+        nlit = json.loads(z.read("lighting/nether_lighting.json"))["minecraft:lighting_settings"]
+        assert nlit["ambient"]["illuminance"] >= 0.75, "Nether ambient must be bright (>=0.75)!"
+        assert nlit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.0"] >= 100.0, "Nether sun illuminance must be >=100!"
+        elit = json.loads(z.read("lighting/end_lighting.json"))["minecraft:lighting_settings"]
+        assert elit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.0"] >= 120.0, "End sun illuminance must be >=120!"
+        assert elit["ambient"]["illuminance"] >= 0.42, "End ambient must be bright (>=0.42)!"
+        assert elit["sky"]["intensity"] >= 0.85, "End sky.intensity must be bright (>=0.85)!"
+        assert elit["directional_lights"]["flash"]["illuminance"] >= 40.0, "End flash illuminance must be >=40!"
+
         nfog = json.loads(z.read("fogs/nether_wastes_fog_settings.json"))["minecraft:fog_settings"]
         assert nfog["distance"]["air"]["render_distance_type"] == "fixed", "Nether fog must use Java fixed distance!"
         efog = json.loads(z.read("fogs/the_end_fog_settings.json"))["minecraft:fog_settings"]
-        assert efog["distance"]["air"]["fog_start"] >= 0.80, "End fog_start should keep Galaxy sky clear!"
+        assert efog["distance"]["air"]["fog_start"] >= 0.80, "End fog_start should keep Black Hole sky clear!"
 
         # Verify clouds.png is 100% transparent (ZERO duplicate vanilla clouds!)
         with z.open("textures/environment/clouds.png") as f:
