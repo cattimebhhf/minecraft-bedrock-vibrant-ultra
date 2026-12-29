@@ -357,7 +357,7 @@ def _make_nether_lighting(
                         "illuminance": {"0.0": dir_lux, "1.0": dir_lux},
                         "color": {"0.0": dir_rgb, "1.0": dir_rgb},
                     },
-                    "orbital_offset_degrees": 44.0,
+                    "orbital_offset_degrees": 36.0,
                 },
                 "flash": {
                     "illuminance": 3.5,
@@ -495,27 +495,27 @@ def install_nether_java_and_end_galaxy_v35(
         end_flash_512.resize((256, 256), Image.Resampling.LANCZOS).save(env_sm / "end_flash.png", format="PNG", compress_level=7)
         end_portal_16.save(env_sm / "end_portal_colors.png", format="PNG", compress_level=7)
 
-    # --- B. Java-Style Nether Fogs (All 5 Biomes!) ---
+    # --- B. Java-Style Nether Fogs (All 5 Biomes — Luminous Mojang-Calibrated Scattering, Zero Blackout!) ---
     nether_fogs = {
         "nether_wastes_fog_settings.json": _make_nether_fog(
-            "vibrant_ultra:fog_nether_wastes", "#3A0B08", 18.0, 114.0,
-            vol_density=0.092, scat=[0.44, 0.11, 0.05], absorb=[0.012, 0.018, 0.022], hg_g=0.78,
+            "vibrant_ultra:fog_nether_wastes", "#4A120D", 18.0, 114.0,
+            vol_density=0.052, scat=[0.072, 0.020, 0.010], absorb=[0.004, 0.006, 0.008], hg_g=0.62,
         ),
         "nether_crimson_fog_settings.json": _make_nether_fog(
-            "vibrant_ultra:fog_nether_crimson", "#48070E", 14.0, 98.0,
-            vol_density=0.108, scat=[0.54, 0.08, 0.13], absorb=[0.010, 0.020, 0.018], hg_g=0.80,
+            "vibrant_ultra:fog_nether_crimson", "#5C0C16", 14.0, 102.0,
+            vol_density=0.058, scat=[0.084, 0.014, 0.024], absorb=[0.004, 0.008, 0.006], hg_g=0.64,
         ),
         "nether_warped_fog_settings.json": _make_nether_fog(
-            "vibrant_ultra:fog_nether_warped", "#1B0726", 16.0, 106.0,
-            vol_density=0.102, scat=[0.08, 0.46, 0.52], absorb=[0.014, 0.008, 0.006], hg_g=0.82,
+            "vibrant_ultra:fog_nether_warped", "#221036", 16.0, 108.0,
+            vol_density=0.056, scat=[0.016, 0.072, 0.080], absorb=[0.004, 0.002, 0.002], hg_g=0.66,
         ),
         "nether_soulsand_fog_settings.json": _make_nether_fog(
-            "vibrant_ultra:fog_nether_soulsand", "#183F44", 16.0, 108.0,
-            vol_density=0.112, scat=[0.10, 0.48, 0.50], absorb=[0.018, 0.010, 0.008], hg_g=0.82,
+            "vibrant_ultra:fog_nether_soulsand", "#1E4C52", 16.0, 110.0,
+            vol_density=0.058, scat=[0.018, 0.074, 0.078], absorb=[0.006, 0.003, 0.002], hg_g=0.66,
         ),
         "nether_basalt_fog_settings.json": _make_nether_fog(
-            "vibrant_ultra:fog_nether_basalt", "#4E4556", 12.0, 92.0,
-            vol_density=0.118, scat=[0.28, 0.24, 0.32], absorb=[0.016, 0.015, 0.018], hg_g=0.75,
+            "vibrant_ultra:fog_nether_basalt", "#5E5468", 14.0, 98.0,
+            vol_density=0.062, scat=[0.052, 0.046, 0.058], absorb=[0.006, 0.005, 0.006], hg_g=0.58,
         ),
     }
     for fn, cfg in nether_fogs.items():
@@ -528,21 +528,21 @@ def install_nether_java_and_end_galaxy_v35(
             "description": {"identifier": "vibrant_ultra:fog_the_end"},
             "distance": {
                 "air": {
-                    # Push distance fog out to 0.86..1.0 so the entire Galaxy sky shines razor-sharp!
-                    "fog_start": 0.86,
+                    # Push distance fog out to 0.88..1.0 so the entire Galaxy sky shines razor-sharp!
+                    "fog_start": 0.88,
                     "fog_end": 1.0,
-                    "fog_color": "#070414",
+                    "fog_color": "#0A061C",
                     "render_distance_type": "render",
                 },
                 "weather": {
-                    "fog_start": 0.86,
+                    "fog_start": 0.88,
                     "fog_end": 1.0,
-                    "fog_color": "#070414",
+                    "fog_color": "#0A061C",
                     "render_distance_type": "render",
                 },
                 "water": {
                     "fog_start": 0.0,
-                    "fog_end": 64.0,
+                    "fog_end": 115.0,
                     "fog_color": "#4C3498",
                     "render_distance_type": "fixed",
                 },
@@ -562,28 +562,28 @@ def install_nether_java_and_end_galaxy_v35(
             "volumetric": {
                 "density": {
                     "air": {
-                        # Zero-absorption cosmic violet nebula mist: catches blazing moving End Flash beams!
-                        "max_density": 0.095,
+                        # Mojang-calibrated luminous violet cosmic nebula glow (zero dark extinction!)
+                        "max_density": 0.055,
                         "uniform": True,
                     },
                     "water": {
-                        "max_density": 0.115,
+                        "max_density": 0.022,
                         "uniform": True,
                     },
                 },
                 "media_coefficients": {
                     "air": {
-                        "scattering": [0.40, 0.18, 0.80],
+                        "scattering": [0.044, 0.020, 0.082],
                         "absorption": [0.0, 0.0, 0.0],
                     },
                     "water": {
-                        "scattering": [0.062, 0.185, 0.240],
-                        "absorption": [0.024, 0.008, 0.005],
+                        "scattering": [0.014, 0.044, 0.068],
+                        "absorption": [0.005, 0.002, 0.001],
                     },
                 },
                 "henyey_greenstein_g": {
-                    "air": {"henyey_greenstein_g": 0.89},
-                    "water": {"henyey_greenstein_g": 0.88},
+                    "air": {"henyey_greenstein_g": 0.78},
+                    "water": {"henyey_greenstein_g": 0.84},
                 },
             },
         },
@@ -654,7 +654,7 @@ def install_nether_java_and_end_galaxy_v35(
                         "illuminance": {"0.0": 36.0, "1.0": 36.0},
                         "color": {"0.0": [196, 188, 255], "1.0": [196, 188, 255]},
                     },
-                    "orbital_offset_degrees": 44.0,
+                    "orbital_offset_degrees": 36.0,
                 },
                 # Blazing periodic animated Cosmic Spiral Galaxy End Flash!
                 "flash": {
