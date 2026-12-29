@@ -133,10 +133,29 @@ def _downscale_one_png(
     Image.fromarray(out, mode=mode).save(dst, format="PNG", compress_level=6)
 
 
+def _mirror_vv_configs_to_subpack(stage_root: Path, sub_dir: Path) -> None:
+    """
+    Mirror Vibrant Visuals JSON configs (fogs, biomes, biomes_client.json, atmospherics,
+    lighting, water, color_grading, cubemaps, shadows) into each subpack (~30 KB compressed)
+    so 64x, 128x, 256x, 512x, and 1024x all guarantee 100% identical God Rays, Biome Fog & RTX Water!
+    """
+    for folder in ("shadows", "fogs", "biomes", "atmospherics", "lighting", "water", "color_grading", "cubemaps"):
+        src_d = stage_root / folder
+        if src_d.exists():
+            dst_d = sub_dir / folder
+            if dst_d.exists():
+                shutil.rmtree(dst_d)
+            shutil.copytree(src_d, dst_d)
+    bc = stage_root / "biomes_client.json"
+    if bc.exists():
+        shutil.copy2(bc, sub_dir / "biomes_client.json")
+
+
 def build_multires_subpacks_v36(stage_root: Path) -> Dict[str, Dict[str, int]]:
     """
     Generate all 4 downscaled subpacks (pro_512x, ultra_256x, hd_128x, smooth_64x) directly from
-    the finalized 1024x root inside stage_root/subpacks/ (while realism_1024_3d uses root directly!).
+    the finalized 1024x root inside stage_root/subpacks/ (while realism_1024_3d uses root textures directly!),
+    and mirror all Vibrant Visuals fog/lighting/biome configs into ALL 5 subpacks for 100% parity.
     """
     tex_root = stage_root / "textures"
     all_pngs = sorted(tex_root.rglob("*.png"))
@@ -186,8 +205,8 @@ def build_multires_subpacks_v36(stage_root: Path) -> Dict[str, Dict[str, int]]:
         sub_dir = stage_root / "subpacks" / folder
         if sub_dir.exists():
             shutil.rmtree(sub_dir)
-        (sub_dir / "shadows").mkdir(parents=True, exist_ok=True)
-        shutil.copy2(stage_root / "shadows/global.json", sub_dir / "shadows/global.json")
+        sub_dir.mkdir(parents=True, exist_ok=True)
+        _mirror_vv_configs_to_subpack(stage_root, sub_dir)
 
         # Determine which PNGs need resizing for this tier, expanding to full texture_set groups!
         needed_pngs: Set[str] = set()
@@ -238,9 +257,9 @@ def build_multires_subpacks_v36(stage_root: Path) -> Dict[str, Dict[str, int]]:
             "raw_vram_mb": int(round(tier_px * 5.33 / (1024 * 1024))),
         }
 
-    # Ensure realism_1024_3d subpack directory exists cleanly (inherits 100% root!)
+    # Mirror VV configs cleanly into realism_1024_3d too (inherits 100% root textures, explicit fog/biome configs!)
     r1024 = stage_root / "subpacks" / "realism_1024_3d"
-    (r1024 / "shadows").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(stage_root / "shadows/global.json", r1024 / "shadows/global.json")
+    r1024.mkdir(parents=True, exist_ok=True)
+    _mirror_vv_configs_to_subpack(stage_root, r1024)
 
     return summary

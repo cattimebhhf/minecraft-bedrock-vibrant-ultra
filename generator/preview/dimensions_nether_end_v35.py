@@ -495,33 +495,33 @@ def install_nether_java_and_end_galaxy_v35(
         end_flash_512.resize((256, 256), Image.Resampling.LANCZOS).save(env_sm / "end_flash.png", format="PNG", compress_level=7)
         end_portal_16.save(env_sm / "end_portal_colors.png", format="PNG", compress_level=7)
 
-    # --- B. Java-Style Nether Fogs (All 5 Biomes — Luminous Mojang-Calibrated Scattering, Zero Blackout!) ---
+    # --- B. Java-Style Nether Fogs (All 5 Biomes — Visible Luminous Volumetric Glow, Zero Blackout!) ---
     nether_fogs = {
         "nether_wastes_fog_settings.json": _make_nether_fog(
             "vibrant_ultra:fog_nether_wastes", "#4A120D", 18.0, 114.0,
-            vol_density=0.052, scat=[0.072, 0.020, 0.010], absorb=[0.004, 0.006, 0.008], hg_g=0.62,
+            vol_density=0.088, scat=[0.56, 0.16, 0.08], absorb=[0.015, 0.025, 0.030], hg_g=0.72,
         ),
         "nether_crimson_fog_settings.json": _make_nether_fog(
             "vibrant_ultra:fog_nether_crimson", "#5C0C16", 14.0, 102.0,
-            vol_density=0.058, scat=[0.084, 0.014, 0.024], absorb=[0.004, 0.008, 0.006], hg_g=0.64,
+            vol_density=0.096, scat=[0.64, 0.12, 0.22], absorb=[0.015, 0.028, 0.022], hg_g=0.74,
         ),
         "nether_warped_fog_settings.json": _make_nether_fog(
             "vibrant_ultra:fog_nether_warped", "#221036", 16.0, 108.0,
-            vol_density=0.056, scat=[0.016, 0.072, 0.080], absorb=[0.004, 0.002, 0.002], hg_g=0.66,
+            vol_density=0.092, scat=[0.16, 0.56, 0.64], absorb=[0.016, 0.010, 0.008], hg_g=0.76,
         ),
         "nether_soulsand_fog_settings.json": _make_nether_fog(
             "vibrant_ultra:fog_nether_soulsand", "#1E4C52", 16.0, 110.0,
-            vol_density=0.058, scat=[0.018, 0.074, 0.078], absorb=[0.006, 0.003, 0.002], hg_g=0.66,
+            vol_density=0.095, scat=[0.18, 0.58, 0.62], absorb=[0.018, 0.012, 0.010], hg_g=0.76,
         ),
         "nether_basalt_fog_settings.json": _make_nether_fog(
             "vibrant_ultra:fog_nether_basalt", "#5E5468", 14.0, 98.0,
-            vol_density=0.062, scat=[0.052, 0.046, 0.058], absorb=[0.006, 0.005, 0.006], hg_g=0.58,
+            vol_density=0.104, scat=[0.44, 0.38, 0.50], absorb=[0.020, 0.018, 0.020], hg_g=0.70,
         ),
     }
     for fn, cfg in nether_fogs.items():
         _write_json(stage_root / "fogs" / fn, cfg)
 
-    # --- C. Clear Cosmic Galaxy The End Fog (Zero sky veil + luminous violet flash god-rays!) ---
+    # --- C. Clear Cosmic Galaxy The End Fog (Zero sky veil + visible violet End Flash god-rays!) ---
     end_fog = {
         "format_version": "1.21.90",
         "minecraft:fog_settings": {
@@ -562,8 +562,8 @@ def install_nether_java_and_end_galaxy_v35(
             "volumetric": {
                 "density": {
                     "air": {
-                        # Mojang-calibrated luminous violet cosmic nebula glow (zero dark extinction!)
-                        "max_density": 0.055,
+                        # Luminous violet nebula mist + visible End Flash god-rays without hiding the Galaxy!
+                        "max_density": 0.085,
                         "uniform": True,
                     },
                     "water": {
@@ -573,7 +573,7 @@ def install_nether_java_and_end_galaxy_v35(
                 },
                 "media_coefficients": {
                     "air": {
-                        "scattering": [0.044, 0.020, 0.082],
+                        "scattering": [0.34, 0.18, 0.64],
                         "absorption": [0.0, 0.0, 0.0],
                     },
                     "water": {
@@ -582,7 +582,7 @@ def install_nether_java_and_end_galaxy_v35(
                     },
                 },
                 "henyey_greenstein_g": {
-                    "air": {"henyey_greenstein_g": 0.78},
+                    "air": {"henyey_greenstein_g": 0.82},
                     "water": {"henyey_greenstein_g": 0.84},
                 },
             },
