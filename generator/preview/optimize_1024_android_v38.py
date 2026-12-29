@@ -47,9 +47,11 @@ HERO_1024_BLOCKS: Set[str] = {
     "ice", "ice_packed", "blue_ice", "stone", "cobblestone", "cobblestone_mossy",
     "deepslate/deepslate", "deepslate/cobbled_deepslate", "deepslate/deepslate_bricks",
     "stonebrick", "brick", "quartz_block_side", "glass",
-    # Primary visible tree canopies (8)
+    # Primary visible tree canopies — ALL 14 Mojang 1.26.70 tree species @ FULL 1024x1024! (14)
     "leaves_oak", "leaves_birch", "leaves_spruce", "leaves_jungle",
     "leaves_acacia", "leaves_big_oak", "cherry_leaves", "pale_oak_leaves",
+    "azalea_leaves", "azalea_leaves_flowers", "mangrove_leaves",
+    "red_poplar_leaves", "orange_poplar_leaves", "yellow_poplar_leaves",
     # Primary visible wood logs, planks & iconic ores (12)
     "log_oak", "log_birch", "log_spruce", "log_jungle", "log_acacia", "log_big_oak",
     "planks_oak", "planks_birch", "planks_spruce", "planks_big_oak",
@@ -64,9 +66,6 @@ HERO_1024_BLOCKS: Set[str] = {
 
 # Secondary prominent blocks that stay crisp at 512x512 Full 3D PBR (32x sharper than vanilla!)
 MID_512_BLOCKS: Set[str] = {
-    # Secondary botanical leaves & autumn poplars
-    "azalea_leaves", "azalea_leaves_flowers", "mangrove_leaves",
-    "red_poplar_leaves", "orange_poplar_leaves", "yellow_poplar_leaves",
     # Secondary logs, planks, stripped woods & log tops
     "planks_acacia", "planks_jungle", "cherry_planks", "mangrove_planks",
     "pale_oak_planks", "bamboo_planks", "bamboo_block", "bamboo_stem", "poplar_planks",
@@ -142,19 +141,26 @@ _GRAYSCALE_STEMS: Set[str] = {
 }
 
 
-def _block_key_from_rel(rel_posix: str) -> str:
-    """Convert 'textures/blocks/deepslate/deepslate_normal.png' -> 'deepslate/deepslate'."""
+def _block_key_from_rel(rel_posix: str, is_color_path: bool = False) -> str:
+    """Convert 'textures/blocks/deepslate/deepslate_normal.png' -> 'deepslate/deepslate'.
+    Preserves vanilla color stems that legitimately end in '_normal' (e.g. 'sandstone_normal')."""
     sub = rel_posix[len("textures/blocks/"):]
     if sub.endswith(".png"):
         sub = sub[:-4]
-    for suf in ("_normal", "_mers", "_mer"):
-        if sub.endswith(suf):
-            sub = sub[:-len(suf)]
-            break
+    if not is_color_path:
+        for suf in ("_normal", "_mers", "_mer"):
+            if sub.endswith(suf):
+                sub = sub[:-len(suf)]
+                break
     return sub.lower()
 
 
-def _target_dims_1024_opt(base_rel: str, w: int, h: int) -> Tuple[int, int, bool, int]:
+def _target_dims_1024_opt(
+    base_rel: str,
+    w: int,
+    h: int,
+    is_base_color: bool = False,
+) -> Tuple[int, int, bool, int]:
     """Compute optimal (new_w, new_h, is_flipbook, n_frames) for the Android-optimized 1024x root."""
     # Keep colormaps, sky/environment, particles & misc 100% untouched!
     if (
@@ -197,7 +203,7 @@ def _target_dims_1024_opt(base_rel: str, w: int, h: int) -> Tuple[int, int, bool
 
     # World Blocks (textures/blocks/) — protects the 16384x16384 Terrain Atlas & Android VRAM!
     if base_rel.startswith("textures/blocks/"):
-        bkey = _block_key_from_rel(base_rel)
+        bkey = _block_key_from_rel(base_rel, is_color_path=is_base_color)
         is_fb = (h > w) and (h % w == 0) and (h // w >= 2)
         if is_fb:
             n_f = h // w
@@ -254,22 +260,22 @@ def _resize_in_place(
         out = _resize_array(arr, new_h, new_w, is_flipbook=is_fb, n_frames=n_frames, is_normal=False, is_mer=True)
     else:
         out = _resize_array(arr, new_h, new_w, is_flipbook=is_fb, n_frames=n_frames, is_normal=False, is_mer=False)
-        if stem in _GRAYSCALE_STEMS and out.ndim == 3 and out.shape[2] >= 3:
+        if stem in _GRAYSCALE_STEMS and "textures/blocks/" in path.as_posix() and out.ndim == 3 and out.shape[2] >= 3:
             out = out.copy()
             g = out[..., 0]
             out[..., 1] = g
             out[..., 2] = g
 
     mode = "L" if out.ndim == 2 else ("RGBA" if out.shape[2] == 4 else "RGB")
-    Image.fromarray(out, mode=mode).save(path, format="PNG", compress_level=7)
+    Image.fromarray(out, mode=mode).save(path, format="PNG", compress_level=(7 if is_normal else 9))
     return 1
 
 
 def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
     """
     Runs in-place on stage_root/textures/ right BEFORE multi-res subpack generation so:
-      - 1024x root stays <= 135 Mpx block terrain atlas (< 50% of 16384^2 Android limit!)
-      - 1024x root stays <= 2.45 GB raw VRAM (matching proven working 512x footprint!)
+      - 1024x root stays <= 147 Mpx block terrain atlas (< 55% of 16384^2 Android limit!)
+      - 1024x root stays <= 2.60 GB raw VRAM (matching proven working Android flagship footprint!)
       - Every .texture_set.json keeps 100% matched resolutions across color / normal / MERS!
     """
     tex_root = stage_root / "textures"
@@ -277,6 +283,7 @@ def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
     all_ts = sorted(tex_root.rglob("*.texture_set.json"))
 
     # Map every PNG to its base color texture_set asset so color/normal/mers ALWAYS resize together!
+    color_rels: Set[str] = set()
     normal_rels: Set[str] = set()
     mer_rels: Set[str] = set()
     png_to_base: Dict[str, str] = {}
@@ -286,6 +293,8 @@ def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
         ts = json.loads(ts_p.read_text(encoding="utf-8")).get("minecraft:texture_set", {})
         c_name = ts.get("color")
         base_rp = (rel_dir / f"{c_name}.png").as_posix() if isinstance(c_name, str) else None
+        if base_rp:
+            color_rels.add(base_rp)
         for k in ("color", "metalness_emissive_roughness", "metalness_emissive_roughness_subsurface", "normal", "heightmap"):
             v = ts.get(k)
             if isinstance(v, str):
@@ -305,13 +314,13 @@ def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
         rp = p.relative_to(stage_root).as_posix()
         w, h = Image.open(p).size
         before_px += w * h
-        is_n = (rp in normal_rels) or rp.endswith("_normal.png")
-        is_m = (rp in mer_rels) or rp.endswith("_mers.png") or rp.endswith("_mer.png")
+        is_n = (rp in normal_rels) or (rp not in color_rels and rp.endswith("_normal.png"))
+        is_m = (rp in mer_rels) or (rp not in color_rels and (rp.endswith("_mers.png") or rp.endswith("_mer.png")))
         if rp.startswith("textures/blocks/") and (not is_n) and (not is_m):
             before_atlas_px += w * h
 
         base_rp = png_to_base.get(rp, rp)
-        nw, nh, is_fb, n_f = _target_dims_1024_opt(base_rp, w, h)
+        nw, nh, is_fb, n_f = _target_dims_1024_opt(base_rp, w, h, is_base_color=(base_rp in color_rels))
         if nw != w or nh != h:
             jobs.append((p, nw, nh, is_fb, n_f, is_n, is_m))
 
@@ -326,8 +335,8 @@ def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
         rp = p.relative_to(stage_root).as_posix()
         w, h = Image.open(p).size
         after_px += w * h
-        is_n = (rp in normal_rels) or rp.endswith("_normal.png")
-        is_m = (rp in mer_rels) or rp.endswith("_mers.png") or rp.endswith("_mer.png")
+        is_n = (rp in normal_rels) or (rp not in color_rels and rp.endswith("_normal.png"))
+        is_m = (rp in mer_rels) or (rp not in color_rels and (rp.endswith("_mers.png") or rp.endswith("_mer.png")))
         if rp.startswith("textures/blocks/") and (not is_n) and (not is_m):
             after_atlas_px += w * h
             if w == 1024 and h == 1024:
