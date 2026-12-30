@@ -99,21 +99,21 @@ def build_rtx_cubemap_json() -> dict:
             },
             "lighting": {
                 "ambient_light_illuminance": {
-                    "0.0": 3.9,
-                    "0.14": 3.6,
-                    "0.20": 2.8,
-                    "0.25": 2.0,
+                    "0.0": 4.25,
+                    "0.14": 3.85,
+                    "0.20": 3.05,
+                    "0.25": 2.20,
                     "0.29": 0.32,
                     "0.35": 0.055,
                     "0.50": 0.032,
                     "0.65": 0.055,
                     "0.71": 0.32,
-                    "0.75": 2.0,
-                    "0.80": 2.8,
-                    "0.86": 3.6,
-                    "1.0": 3.9,
+                    "0.75": 2.20,
+                    "0.80": 3.05,
+                    "0.86": 3.85,
+                    "1.0": 4.25,
                 },
-                "sky_light_contribution": 0.88,
+                "sky_light_contribution": 0.94,
                 "directional_light_contribution": 1.0,
                 "affected_by_atmospheric_scattering": True,
                 "affected_by_volumetric_scattering": True,
@@ -479,7 +479,7 @@ def _polish_single_mers(
     lum = (0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]) / 255.0
     sat = (rgb.max(axis=2) - rgb.min(axis=2)) / 255.0
 
-    # --- 0. RTX Mirror-Glass Optical Water (R=2..5, SSS=115..135) ---
+    # --- 0. v4.6 RTX Mirror-Glass Crystal Optical Water (R=1..4, SSS=136..162) ---
     if flags["water"]:
         if has_sss and float(sss.max() - sss.min()) > 2.0:
             crest = _norm_field(sss)
@@ -490,11 +490,13 @@ def _polish_single_mers(
         metal[:] = 0.0
         emis[:] = 0.0
         if "flow" in base:
-            rough = np.clip(np.rint(5.0 - 2.0 * crest), 3.0, 5.0)
-        else:
             rough = np.clip(np.rint(4.0 - 2.0 * crest), 2.0, 4.0)
-        if has_sss:
-            sss = np.clip(np.rint(115.0 + 20.0 * crest), 115.0, 135.0)
+            if has_sss:
+                sss = np.clip(np.rint(136.0 + 24.0 * crest), 136.0, 160.0)
+        else:
+            rough = np.clip(np.rint(3.0 - 2.0 * crest), 1.0, 3.0)
+            if has_sss:
+                sss = np.clip(np.rint(138.0 + 24.0 * crest), 138.0, 162.0)
 
     # --- 1. Forged Weapons & Wearable Armor (textures/items/ & textures/models/armor/) ---
     elif flags["gear_metal"]:

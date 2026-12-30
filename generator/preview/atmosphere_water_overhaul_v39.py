@@ -80,8 +80,8 @@ def generate_photorealistic_water_caustics_v39(frame_w: int = 256, n_frames: int
     n_bins = frame_w * frame_w
 
     strip = np.empty((frame_w * n_frames, frame_w, 3), dtype=np.uint8)
-    # Subtle natural prismatic dispersion across R, G, B (silky warm-gold & aqua refraction edges!)
-    disp_scales = (0.318, 0.340, 0.364)
+    # Natural optical prismatic dispersion across R, G, B (subtle RTX aqua-cyan & sunlit gold caustic edges!)
+    disp_scales = (0.308, 0.340, 0.374)
 
     for f in range(n_frames):
         theta = two_pi * (f / n_frames)
@@ -118,18 +118,19 @@ def generate_photorealistic_water_caustics_v39(frame_w: int = 256, n_frames: int
                 + np.bincount((y1 * frame_w + x1).ravel(), weights=w11, minlength=n_bins)
             ).reshape(frame_w, frame_w).astype(np.float32)
 
-            # Relative optical photon flux (1.0 = uniform sunlight, >1.35 = focused caustic crease!)
+            # Relative optical photon flux (1.0 = uniform sunlight, >1.20 = focused caustic web!)
+            # v4.6 High-Contrast RTX Caustics: clean dark troughs (never washes out the seabed at power=5!)
+            # paired with blazing, razor-crisp diamond sunlit refraction webs reaching deep ocean floors!
             flux = acc / float(ss * ss)
-            # Soft ambient luminous floor + razor-delicate glowing focal ribbons (zero ugly black holes!)
-            soft_base = np.clip((flux - 0.55) * 0.14, 0.0, 0.16)
-            sharp_web = np.clip((flux - 1.22) / 2.65, 0.0, 1.0)
-            glint = np.clip((flux - 2.35) / 2.40, 0.0, 1.0) ** 1.35
-            frame_rgb[:, :, ch] = np.clip(soft_base + (sharp_web ** 0.92) * 0.78 + glint * 0.34, 0.0, 1.0)
+            soft_base = np.clip((flux - 0.72) * 0.08, 0.0, 0.08)
+            sharp_web = np.clip((flux - 1.18) / 2.25, 0.0, 1.0)
+            glint = np.clip((flux - 2.05) / 2.00, 0.0, 1.0) ** 1.25
+            frame_rgb[:, :, ch] = np.clip(soft_base + (sharp_web ** 0.96) * 0.86 + glint * 0.42, 0.0, 1.0)
 
-        # Gentle warm sunlit-aqua optical color balance (looks heavenly on sand, coral & seagrass!)
-        frame_rgb[:, :, 0] = np.clip(frame_rgb[:, :, 0] * 0.98, 0.0, 1.0)
+        # Sparkling tropical cyan-sunlight balance (vivid azure-gold caustics on sand, stone, coral & seagrass!)
+        frame_rgb[:, :, 0] = np.clip(frame_rgb[:, :, 0] * 0.92, 0.0, 1.0)
         frame_rgb[:, :, 1] = np.clip(frame_rgb[:, :, 1] * 1.00, 0.0, 1.0)
-        frame_rgb[:, :, 2] = np.clip(frame_rgb[:, :, 2] * 0.96, 0.0, 1.0)
+        frame_rgb[:, :, 2] = np.clip(frame_rgb[:, :, 2] * 1.04, 0.0, 1.0)
 
         y0_f, y1_f = f * frame_w, (f + 1) * frame_w
         strip[y0_f:y1_f] = np.clip(frame_rgb * 255.0, 0, 255).astype(np.uint8)
@@ -286,8 +287,8 @@ def generate_realistic_water_strips_v39(
 
             dh_dx = (np.roll(h_norm, -1, axis=1) - np.roll(h_norm, 1, axis=1)) * 0.5
             dh_dy = (np.roll(h_norm, -1, axis=0) - np.roll(h_norm, 1, axis=0)) * 0.5
-            # Silky photographic liquid slope strength: seamlessly blends with world-space 26-octave swells!
-            slope_k = 1.28
+            # v4.6 Silky photographic RTX liquid slope strength + crystal glass transparency!
+            slope_k = 1.38
             nx = -dh_dx * slope_k
             ny = dh_dy * slope_k
             nz = np.ones_like(nx)
@@ -296,12 +297,13 @@ def generate_realistic_water_strips_v39(
             ny_u8 = np.clip(np.round(ny * inv_l * 127.0 + 128.0), 0, 255).astype(np.uint8)
             nz_u8 = np.clip(np.round(nz * inv_l * 127.0 + 128.0), 128, 255).astype(np.uint8)
 
-            crest_spark = np.clip((h01 - 0.64) / 0.36, 0.0, 1.0) ** 1.65
-            gray = np.clip(np.round(242.0 + 12.0 * crest_spark), 239, 255).astype(np.uint8)
-            alpha_v = np.clip(np.round(48.0 + 15.0 * h01 + 7.0 * crest_spark), 46, 70).astype(np.uint8)
+            crest_spark = np.clip((h01 - 0.62) / 0.38, 0.0, 1.0) ** 1.55
+            gray = np.clip(np.round(244.0 + 11.0 * crest_spark), 242, 255).astype(np.uint8)
+            # Crystal-clear optical glass surface (alpha 26..44, mean ~34): seabed & caustics shine straight through!
+            alpha_v = np.clip(np.round(27.0 + 11.0 * h01 + 6.0 * crest_spark), 26, 44).astype(np.uint8)
 
-            rough_v = np.clip(np.round(4.5 - 2.2 * h01), 2, 5).astype(np.uint8)
-            sss_v = np.clip(np.round(116.0 + 18.0 * h01), 114, 136).astype(np.uint8)
+            rough_v = np.clip(np.round(3.0 - 2.0 * h01), 1, 3).astype(np.uint8)
+            sss_v = np.clip(np.round(138.0 + 24.0 * h01), 138, 162).astype(np.uint8)
 
             y0, y1 = f * frame_w, (f + 1) * frame_w
             albedo[y0:y1, :, 0] = gray
@@ -340,7 +342,7 @@ def generate_realistic_water_strips_v39(
 
             dh_dx = (np.roll(h_norm, -1, axis=1) - np.roll(h_norm, 1, axis=1)) * 0.5
             dh_dy = (np.roll(h_norm, -1, axis=0) - np.roll(h_norm, 1, axis=0)) * 0.5
-            slope_k = 1.62
+            slope_k = 1.68
             nx = -dh_dx * slope_k
             ny = dh_dy * slope_k
             nz = np.ones_like(nx)
@@ -351,11 +353,11 @@ def generate_realistic_water_strips_v39(
 
             # Delicate gossamer sunlit current filaments ONLY on highest rushing ridges (zero blocky blobs!)
             filament = np.clip((h01 - 0.64) / 0.36, 0.0, 1.0) ** 1.5
-            gray = np.clip(np.round(236.0 + 19.0 * filament), 234, 255).astype(np.uint8)
-            alpha_v = np.clip(np.round(56.0 + 16.0 * h01 + 18.0 * filament), 52, 92).astype(np.uint8)
+            gray = np.clip(np.round(238.0 + 17.0 * filament), 236, 255).astype(np.uint8)
+            alpha_v = np.clip(np.round(35.0 + 13.0 * h01 + 17.0 * filament), 34, 66).astype(np.uint8)
 
-            rough_v = np.clip(np.round(5.5 - 2.5 * h01), 3, 6).astype(np.uint8)
-            sss_v = np.clip(np.round(115.0 + 20.0 * h01), 112, 138).astype(np.uint8)
+            rough_v = np.clip(np.round(4.0 - 2.0 * h01), 2, 4).astype(np.uint8)
+            sss_v = np.clip(np.round(136.0 + 24.0 * h01), 136, 160).astype(np.uint8)
 
             y0, y1 = f * frame_w, (f + 1) * frame_w
             albedo[y0:y1, :, 0] = gray
@@ -385,59 +387,59 @@ def generate_realistic_water_strips_v39(
 #          (c) SILKY, DEFINED DIAGONAL GOD-RAY SHAFTS (hg_g=0.85..0.88)!
 _BIOME_FOG_PROFILES = [
     # SAKURA / CHERRY GROVE — Unmistakable dreamy Sakura Blossom Pink mist & rose-gold god rays!
-    ("cherry",         0.20, 0.90, "#FF9AD4", 0.054, [0.60, 0.032, 0.32], [0.012, 0.012, 0.012], 0.90, "#FF9CD4"),
+    ("cherry",         0.20, 0.90, "#FF9AD4", 0.056, [0.60, 0.032, 0.32], [0.012, 0.012, 0.012], 0.91, "#FF9CD4"),
     # AUTUMN DAPPLED FOREST — Warm apricot-amber golden sunbeam mist!
-    ("dappled_forest", 0.24, 0.92, "#FFB86C", 0.050, [0.48, 0.21, 0.040], [0.010, 0.010, 0.010], 0.91, "#FFD094"),
+    ("dappled_forest", 0.24, 0.92, "#FFB86C", 0.054, [0.48, 0.21, 0.040], [0.010, 0.010, 0.010], 0.92, "#FFD094"),
     # BIRCH FOREST — Luminous honey-lime spring sunshine mist!
-    ("birch_forest",   0.26, 0.94, "#D6F28C", 0.046, [0.30, 0.42, 0.075], [0.010, 0.010, 0.010], 0.91, "#D6F09E"),
+    ("birch_forest",   0.26, 0.94, "#D6F28C", 0.050, [0.30, 0.42, 0.075], [0.010, 0.010, 0.010], 0.92, "#D6F09E"),
     # FLOWER FOREST — Pastel peach-blossom spring meadow mist!
-    ("flower_forest",  0.26, 0.94, "#FFC8DE", 0.048, [0.46, 0.14, 0.26],  [0.010, 0.010, 0.010], 0.90, "#FFB8D8"),
+    ("flower_forest",  0.26, 0.94, "#FFC8DE", 0.050, [0.46, 0.14, 0.26],  [0.010, 0.010, 0.010], 0.91, "#FFB8D8"),
     # DARK / ROOFED FOREST — Enchanted deep emerald-pine god-ray shafts!
-    ("dark_forest",    0.20, 0.88, "#4CB87A", 0.054, [0.075, 0.40, 0.18], [0.014, 0.014, 0.014], 0.92, "#7CCCA2"),
-    ("roofed_forest",  0.20, 0.88, "#4CB87A", 0.054, [0.075, 0.40, 0.18], [0.014, 0.014, 0.014], 0.92, "#7CCCA2"),
+    ("dark_forest",    0.20, 0.88, "#4CB87A", 0.056, [0.075, 0.40, 0.18], [0.014, 0.014, 0.014], 0.93, "#7CCCA2"),
+    ("roofed_forest",  0.20, 0.88, "#4CB87A", 0.056, [0.075, 0.40, 0.18], [0.014, 0.014, 0.014], 0.93, "#7CCCA2"),
     # BAMBOO JUNGLE — Lush sunlit jade-emerald mist!
-    ("bamboo_jungle",  0.24, 0.92, "#6EE8A0", 0.050, [0.10, 0.44, 0.20],  [0.010, 0.010, 0.010], 0.91, "#82E8BA"),
+    ("bamboo_jungle",  0.24, 0.92, "#6EE8A0", 0.052, [0.10, 0.44, 0.20],  [0.010, 0.010, 0.010], 0.92, "#82E8BA"),
     # JUNGLE — Tropical turquoise-jade canopy mist!
-    ("jungle",         0.24, 0.92, "#54E4C4", 0.052, [0.08, 0.42, 0.30],  [0.011, 0.011, 0.011], 0.91, "#74E2D0"),
+    ("jungle",         0.24, 0.92, "#54E4C4", 0.054, [0.08, 0.42, 0.30],  [0.011, 0.011, 0.011], 0.92, "#74E2D0"),
     # REDWOOD / MEGA TAIGA — Warm cedar-amber forest mist!
-    ("redwood_taiga",  0.24, 0.92, "#D8B682", 0.050, [0.40, 0.26, 0.08],  [0.012, 0.012, 0.012], 0.91, "#C8D0B8"),
-    ("mega_taiga",     0.24, 0.92, "#D8B682", 0.050, [0.40, 0.26, 0.08],  [0.012, 0.012, 0.012], 0.91, "#C8D0B8"),
-    ("mega_spruce",    0.24, 0.92, "#8AC4E8", 0.050, [0.08, 0.24, 0.44],  [0.012, 0.012, 0.012], 0.90, "#96CCFA"),
+    ("redwood_taiga",  0.24, 0.92, "#D8B682", 0.052, [0.40, 0.26, 0.08],  [0.012, 0.012, 0.012], 0.92, "#C8D0B8"),
+    ("mega_taiga",     0.24, 0.92, "#D8B682", 0.052, [0.40, 0.26, 0.08],  [0.012, 0.012, 0.012], 0.92, "#C8D0B8"),
+    ("mega_spruce",    0.24, 0.92, "#8AC4E8", 0.052, [0.08, 0.24, 0.44],  [0.012, 0.012, 0.012], 0.91, "#96CCFA"),
     # TAIGA — Crisp alpine pine-sapphire mist!
-    ("taiga",          0.26, 0.94, "#86C8FA", 0.046, [0.065, 0.22, 0.46], [0.010, 0.010, 0.010], 0.90, "#8AC6FF"),
+    ("taiga",          0.26, 0.94, "#86C8FA", 0.048, [0.065, 0.22, 0.46], [0.010, 0.010, 0.010], 0.91, "#8AC6FF"),
     # PALE GARDEN — Eerie haunted silver-lavender ghost fog!
-    ("pale_garden",    0.16, 0.82, "#B4BEDE", 0.058, [0.28, 0.30, 0.44],  [0.022, 0.022, 0.022], 0.86, "#AEB6CC"),
+    ("pale_garden",    0.16, 0.82, "#B4BEDE", 0.058, [0.28, 0.30, 0.44],  [0.022, 0.022, 0.022], 0.87, "#AEB6CC"),
     # SWAMP & MANGROVE — Mystic luminous jade-teal bayou mist!
-    ("mangrove",       0.20, 0.86, "#58C8A6", 0.054, [0.075, 0.40, 0.28], [0.016, 0.016, 0.016], 0.89, "#74C8B4"),
-    ("swamp",          0.20, 0.86, "#6CC896", 0.055, [0.09, 0.42, 0.22],  [0.018, 0.018, 0.018], 0.89, "#82C8A0"),
+    ("mangrove",       0.20, 0.86, "#58C8A6", 0.056, [0.075, 0.40, 0.28], [0.016, 0.016, 0.016], 0.90, "#74C8B4"),
+    ("swamp",          0.20, 0.86, "#6CC896", 0.056, [0.09, 0.42, 0.22],  [0.018, 0.018, 0.018], 0.90, "#82C8A0"),
     # FOREST — Classic emerald sunlit woodland shafts!
-    ("forest",         0.26, 0.94, "#8CE8A4", 0.048, [0.14, 0.38, 0.16],  [0.010, 0.010, 0.010], 0.91, "#96DCA8"),
+    ("forest",         0.26, 0.94, "#8CE8A4", 0.052, [0.14, 0.38, 0.16],  [0.010, 0.010, 0.010], 0.92, "#96DCA8"),
     # UNDERGROUND CAVES
-    ("sulfur_caves",   0.18, 0.86, "#C4E64A", 0.052, [0.42, 0.48, 0.06],  [0.014, 0.014, 0.014], 0.84, "#B8D85A"),
-    ("ice_caves",      0.18, 0.86, "#68C8FF", 0.050, [0.08, 0.30, 0.56],  [0.012, 0.012, 0.012], 0.85, "#78CCFF"),
-    ("lush_caves",     0.20, 0.88, "#62E6AE", 0.048, [0.08, 0.46, 0.28],  [0.012, 0.012, 0.012], 0.86, "#74E2B4"),
+    ("sulfur_caves",   0.18, 0.86, "#C4E64A", 0.052, [0.42, 0.48, 0.06],  [0.014, 0.014, 0.014], 0.85, "#B8D85A"),
+    ("ice_caves",      0.18, 0.86, "#68C8FF", 0.050, [0.08, 0.30, 0.56],  [0.012, 0.012, 0.012], 0.86, "#78CCFF"),
+    ("lush_caves",     0.20, 0.88, "#62E6AE", 0.050, [0.08, 0.46, 0.28],  [0.012, 0.012, 0.012], 0.87, "#74E2B4"),
     ("deep_dark",      0.14, 0.78, "#183248", 0.054, [0.04, 0.14, 0.22],  [0.028, 0.028, 0.028], 0.78, "#162A3E"),
     # SNOWY / GLACIAL / ICE SPIKES — Sparkling crystal glacier-cyan air!
-    ("ice",            0.28, 0.94, "#92D8FF", 0.044, [0.08, 0.28, 0.50],  [0.009, 0.009, 0.009], 0.90, "#98DAFF"),
-    ("snow",           0.28, 0.94, "#A0DCFF", 0.044, [0.10, 0.28, 0.48],  [0.009, 0.009, 0.009], 0.90, "#A4DCFF"),
-    ("frozen",         0.28, 0.94, "#8ED2FF", 0.044, [0.08, 0.26, 0.50],  [0.009, 0.009, 0.009], 0.90, "#94D4FF"),
+    ("ice",            0.28, 0.94, "#92D8FF", 0.046, [0.08, 0.28, 0.50],  [0.009, 0.009, 0.009], 0.91, "#98DAFF"),
+    ("snow",           0.28, 0.94, "#A0DCFF", 0.046, [0.10, 0.28, 0.48],  [0.009, 0.009, 0.009], 0.91, "#A4DCFF"),
+    ("frozen",         0.28, 0.94, "#8ED2FF", 0.046, [0.08, 0.26, 0.50],  [0.009, 0.009, 0.009], 0.91, "#94D4FF"),
     # MOUNTAINS / PEAKS / MEADOW
-    ("mountain",       0.32, 0.96, "#AED8FF", 0.042, [0.14, 0.26, 0.44],  [0.008, 0.008, 0.008], 0.90, "#A6D6FF"),
-    ("meadow",         0.28, 0.94, "#B8F2C4", 0.044, [0.18, 0.40, 0.20],  [0.009, 0.009, 0.009], 0.91, "#A8E8C8"),
+    ("mountain",       0.32, 0.96, "#AED8FF", 0.045, [0.14, 0.26, 0.44],  [0.008, 0.008, 0.008], 0.91, "#A6D6FF"),
+    ("meadow",         0.28, 0.94, "#B8F2C4", 0.046, [0.18, 0.40, 0.20],  [0.009, 0.009, 0.009], 0.92, "#A8E8C8"),
     # DESERT / BADLANDS / SAVANNA — Sun-drenched golden amber & warm terracotta haze!
-    ("badlands",       0.24, 0.92, "#FF9E64", 0.048, [0.54, 0.17, 0.045], [0.011, 0.011, 0.011], 0.90, "#FFB278"),
-    ("mesa",           0.24, 0.92, "#FF9E64", 0.048, [0.54, 0.17, 0.045], [0.011, 0.011, 0.011], 0.90, "#FFB278"),
-    ("desert",         0.26, 0.94, "#FFCA78", 0.046, [0.50, 0.26, 0.045], [0.010, 0.010, 0.010], 0.90, "#FFD896"),
-    ("savanna",        0.28, 0.94, "#FFD286", 0.046, [0.46, 0.28, 0.060], [0.010, 0.010, 0.010], 0.90, "#FFDA98"),
+    ("badlands",       0.24, 0.92, "#FF9E64", 0.050, [0.54, 0.17, 0.045], [0.011, 0.011, 0.011], 0.91, "#FFB278"),
+    ("mesa",           0.24, 0.92, "#FF9E64", 0.050, [0.54, 0.17, 0.045], [0.011, 0.011, 0.011], 0.91, "#FFB278"),
+    ("desert",         0.26, 0.94, "#FFCA78", 0.048, [0.50, 0.26, 0.045], [0.010, 0.010, 0.010], 0.91, "#FFD896"),
+    ("savanna",        0.28, 0.94, "#FFD286", 0.048, [0.46, 0.28, 0.060], [0.010, 0.010, 0.010], 0.91, "#FFDA98"),
     # MUSHROOM ISLAND — Magical glowing orchid-lavender mist!
-    ("mushroom",       0.22, 0.90, "#D49CFF", 0.052, [0.38, 0.075, 0.54], [0.012, 0.012, 0.012], 0.89, "#CE9AFF"),
+    ("mushroom",       0.22, 0.90, "#D49CFF", 0.054, [0.38, 0.075, 0.54], [0.012, 0.012, 0.012], 0.90, "#CE9AFF"),
     # OCEANS / RIVERS / BEACHES / PLAINS — Crystal sky-cerulean sunlit breeze!
-    ("ocean",          0.34, 0.96, "#8AD4FF", 0.040, [0.08, 0.26, 0.44],  [0.008, 0.008, 0.008], 0.90, "#7EC8FF"),
-    ("river",          0.32, 0.96, "#96DEFF", 0.042, [0.10, 0.28, 0.42],  [0.008, 0.008, 0.008], 0.90, "#8AD2FF"),
-    ("beach",          0.34, 0.96, "#AEE4FF", 0.042, [0.14, 0.30, 0.42],  [0.008, 0.008, 0.008], 0.90, "#9AD8FF"),
-    ("plains",         0.32, 0.96, "#A8DCFF", 0.042, [0.14, 0.28, 0.40],  [0.008, 0.008, 0.008], 0.91, "#8CCBFF"),
+    ("ocean",          0.34, 0.96, "#8AD4FF", 0.044, [0.08, 0.26, 0.44],  [0.008, 0.008, 0.008], 0.91, "#7EC8FF"),
+    ("river",          0.32, 0.96, "#96DEFF", 0.046, [0.10, 0.28, 0.42],  [0.008, 0.008, 0.008], 0.91, "#8AD2FF"),
+    ("beach",          0.34, 0.96, "#AEE4FF", 0.045, [0.14, 0.30, 0.42],  [0.008, 0.008, 0.008], 0.91, "#9AD8FF"),
+    ("plains",         0.32, 0.96, "#A8DCFF", 0.046, [0.14, 0.28, 0.40],  [0.008, 0.008, 0.008], 0.92, "#8CCBFF"),
 ]
-_DEFAULT_FOG_PROFILE = (0.32, 0.96, "#A8DCFF", 0.042, [0.14, 0.28, 0.40], [0.008, 0.008, 0.008], 0.91, "#8CCBFF")
+_DEFAULT_FOG_PROFILE = (0.32, 0.96, "#A8DCFF", 0.046, [0.14, 0.28, 0.40], [0.008, 0.008, 0.008], 0.92, "#8CCBFF")
 
 
 def _lookup_fog_profile(ident: str):
@@ -458,16 +460,22 @@ def _build_v39_overworld_fog(ident: str) -> dict:
     if is_cave:
         air_dens["uniform"] = True
     else:
-        # High ceiling (Y=180..320) ensures elevated Cherry Groves & mountain forests keep 100% pink/colored mist & god rays!
-        air_dens["max_density_height"] = 180.0
+        # High ceiling (Y=185..320) ensures elevated Cherry Groves & mountain forests keep 100% pink/colored mist & god rays!
+        air_dens["max_density_height"] = 185.0
         air_dens["zero_density_height"] = 320.0
 
-    w_end = 44.0 if is_swamp_w else 84.0
-    w_col = "#247A64" if is_swamp_w else "#12ACE4"
-    # Restored dramatic underwater volumetric sunbeam shafts (max_density=0.145, aqua scattering, hg_g=0.87)!
-    w_dens = 0.165 if is_swamp_w else 0.145
-    w_scat = [0.018, 0.048, 0.038] if is_swamp_w else [0.020, 0.054, 0.080]
-    w_abs = [0.056, 0.024, 0.038] if is_swamp_w else [0.044, 0.014, 0.007]
+    # v4.6 TRUE RAY-TRACING CRYSTAL-AZURE UNDERWATER GOD RAYS & DEEP SEABED CLARITY!
+    # Radiative-transfer calibrated: low luminance absorption (0.00106/block) lets sunlight & power=5
+    # caustics illuminate the deepest seabed, while luminous aqua-azure forward scattering (hg_g=0.91)
+    # carves unmistakable diagonal underwater God-Ray light shafts without milky white-out!
+    w_start = 8.0 if is_swamp_w else 14.0
+    w_end = 78.0 if is_swamp_w else 156.0
+    w_init_start = 4.0 if is_swamp_w else 8.0
+    w_init_end = 42.0 if is_swamp_w else 88.0
+    w_col = "#22A892" if is_swamp_w else "#16C4FF"
+    w_dens = 0.185 if is_swamp_w else 0.180
+    w_scat = [0.022, 0.068, 0.056] if is_swamp_w else [0.024, 0.072, 0.112]
+    w_abs = [0.022, 0.012, 0.016] if is_swamp_w else [0.010, 0.005, 0.003]
 
     # v4.2 Moody Overcast Stormy Rain Fog (activates ONLY during rain/thunderstorms — sunny days stay 100% vivid!)
     if any(k in low for k in ("forest", "jungle", "swamp", "mangrove", "bamboo", "meadow")):
@@ -489,16 +497,16 @@ def _build_v39_overworld_fog(ident: str) -> dict:
                 "air": {"fog_start": fstart, "fog_end": fend, "fog_color": fcol, "render_distance_type": "render"},
                 "weather": {"fog_start": 0.06, "fog_end": 0.44, "fog_color": wx_col, "render_distance_type": "render"},
                 "water": {
-                    "fog_start": 0.0,
+                    "fog_start": w_start,
                     "fog_end": w_end,
                     "fog_color": w_col,
                     "render_distance_type": "fixed",
                     "transition_fog": {
-                        "init_fog": {"fog_start": 0.0, "fog_end": 10.0 if not is_swamp_w else 5.0, "fog_color": w_col, "render_distance_type": "fixed"},
-                        "min_percent": 0.25,
-                        "mid_seconds": 4,
-                        "mid_percent": 0.65,
-                        "max_seconds": 22,
+                        "init_fog": {"fog_start": w_init_start, "fog_end": w_init_end, "fog_color": w_col, "render_distance_type": "fixed"},
+                        "min_percent": 0.55,
+                        "mid_seconds": 1,
+                        "mid_percent": 0.85,
+                        "max_seconds": 4,
                     },
                 },
                 "lava": {"fog_start": 0.0, "fog_end": 0.75, "fog_color": "#B82800", "render_distance_type": "fixed"},
@@ -516,7 +524,7 @@ def _build_v39_overworld_fog(ident: str) -> dict:
                 },
                 "henyey_greenstein_g": {
                     "air": {"henyey_greenstein_g": hgg},
-                    "water": {"henyey_greenstein_g": 0.87},
+                    "water": {"henyey_greenstein_g": 0.91},
                 },
             },
         },
@@ -525,9 +533,13 @@ def _build_v39_overworld_fog(ident: str) -> dict:
 
 def _build_v39_water_json(raw: dict) -> dict:
     """
-    Mojang-calibrated realistic rolling ocean/lake/river Gerstner waves + crisp optical caustics (scale=0.44, int power=2)!
+    v4.6 Mojang 1.26.0 Crystal-Azure RTX Water + Rolling Gerstner Waves + Blazing Seabed Caustics (power=5, scale=0.36)!
+    Uses official Bedrock 1.26.0 `biome_water_color_contribution` (0.38..0.56) paired with crystal-pure
+    low `particle_concentrations` so Vibrant Visuals water glows Maldives azure-blue while remaining glass-clear
+    all the way down to the sunlit seabed!
     """
     d = json.loads(json.dumps(raw))
+    d["format_version"] = "1.26.0"
     ws = d.get("minecraft:water_settings", {})
     ident = ws.get("description", {}).get("identifier", "").lower()
 
@@ -536,15 +548,17 @@ def _build_v39_water_json(raw: dict) -> dict:
     is_swamp = any(k in ident for k in ("swamp", "mangrove", "murk"))
 
     if is_swamp:
-        ws["particle_concentrations"] = {"cdom": 0.35, "chlorophyll": 0.42, "suspended_sediment": 0.10}
+        ws["particle_concentrations"] = {"cdom": 0.22, "chlorophyll": 0.30, "suspended_sediment": 0.05}
+        ws["biome_water_color_contribution"] = 0.38
         ws["waves"] = {
-            "enabled": True, "depth": 0.34, "direction_increment": 78.0,
+            "enabled": True, "depth": 0.36, "direction_increment": 78.0,
             "frequency": 0.76, "frequency_scaling": 1.16, "mix": 0.22,
             "octaves": 22, "pull": 0.24, "sampleWidth": 0.26, "shape": 1.35,
             "speed": 0.72, "speed_scaling": 1.03,
         }
     elif is_deep:
-        ws["particle_concentrations"] = {"cdom": 0.04, "chlorophyll": 0.11, "suspended_sediment": 0.0}
+        ws["particle_concentrations"] = {"cdom": 0.0, "chlorophyll": 0.015, "suspended_sediment": 0.0}
+        ws["biome_water_color_contribution"] = 0.52
         ws["waves"] = {
             "enabled": True, "depth": 0.90, "direction_increment": 82.0,
             "frequency": 0.55, "frequency_scaling": 1.19, "mix": 0.24,
@@ -552,7 +566,8 @@ def _build_v39_water_json(raw: dict) -> dict:
             "speed": 1.80, "speed_scaling": 1.03,
         }
     elif is_warm:
-        ws["particle_concentrations"] = {"cdom": 0.0, "chlorophyll": 0.035, "suspended_sediment": 0.0}
+        ws["particle_concentrations"] = {"cdom": 0.0, "chlorophyll": 0.008, "suspended_sediment": 0.0}
+        ws["biome_water_color_contribution"] = 0.56
         ws["waves"] = {
             "enabled": True, "depth": 0.72, "direction_increment": 82.0,
             "frequency": 0.62, "frequency_scaling": 1.18, "mix": 0.24,
@@ -560,21 +575,23 @@ def _build_v39_water_json(raw: dict) -> dict:
             "speed": 1.55, "speed_scaling": 1.03,
         }
     else:
-        # Rivers, lakes, beaches, plains, cherry grove — crystal Caribbean turquoise + graceful rolling waves!
-        ws["particle_concentrations"] = {"cdom": 0.02, "chlorophyll": 0.055, "suspended_sediment": 0.0}
+        # Rivers, lakes, beaches, plains, cherry grove & minecraft:default_water — crystal Maldives azure!
+        ws["particle_concentrations"] = {"cdom": 0.0, "chlorophyll": 0.005, "suspended_sediment": 0.0}
+        ws["biome_water_color_contribution"] = 0.50
         ws["waves"] = {
-            "enabled": True, "depth": 0.56, "direction_increment": 82.0,
+            "enabled": True, "depth": 0.58, "direction_increment": 82.0,
             "frequency": 0.68, "frequency_scaling": 1.18, "mix": 0.24,
             "octaves": 24, "pull": 0.36, "sampleWidth": 0.22, "shape": 1.42,
-            "speed": 1.35, "speed_scaling": 1.03,
+            "speed": 1.38, "speed_scaling": 1.03,
         }
 
-    # Identical across all biomes (required by Vibrant Visuals!): crisp optical scale=0.44, valid integer power=2!
+    # Identical across ALL water JSONs (strictly required by Vibrant Visuals!):
+    # High-power RTX seabed caustics (power=5 out of 6, sweeping scale=0.36, fluid 20.8 FPS frame_length=0.048)!
     ws["caustics"] = {
         "enabled": True,
-        "frame_length": 0.055,
-        "power": 2,
-        "scale": 0.44,
+        "frame_length": 0.048,
+        "power": 5,
+        "scale": 0.36,
         "texture": "textures/environment/water_caustics",
     }
     return d
@@ -583,7 +600,7 @@ def _build_v39_water_json(raw: dict) -> dict:
 def _build_v39_atmospherics(raw: dict) -> dict:
     """
     Rich, unmistakable per-biome horizons (Cherry Grove = glowing Sakura Pink [255,148,208]!)
-    + silky, clean solar aureole & non-square glare feeding clean diagonal God Rays!
+    + deep sapphire sky zenith for RTX mirror water reflections + silky solar aureole driving God Rays!
     """
     d = json.loads(json.dumps(raw))
     a = d.get("minecraft:atmosphere_settings", {})
@@ -594,24 +611,24 @@ def _build_v39_atmospherics(raw: dict) -> dict:
     # (key, noon_horizon, mid_horizon, noon_zenith)
     palettes = [
         ("cherry",         [255, 148, 208], [255, 168, 220], [118, 126, 224]),
-        ("dappled_forest", [252, 192, 134], [255, 202, 148], [52,  112, 212]),
-        ("birch_forest",   [206, 240, 166], [220, 245, 182], [44,  114, 216]),
-        ("dark_forest",    [110, 192, 148], [134, 204, 164], [28,   88, 182]),
-        ("forest",         [146, 224, 180], [168, 234, 196], [36,  106, 210]),
-        ("jungle",         [114, 230, 206], [138, 238, 218], [28,  112, 212]),
-        ("mangrove",       [112, 206, 178], [136, 216, 192], [34,   98, 192]),
-        ("swamp",          [134, 202, 152], [156, 212, 170], [46,   98, 172]),
-        ("taiga",          [134, 198, 244], [158, 212, 250], [30,   92, 202]),
-        ("ice_spikes",     [154, 220, 255], [178, 232, 255], [42,  110, 226]),
-        ("snowy",          [166, 220, 255], [188, 232, 255], [44,  112, 224]),
-        ("desert",         [255, 210, 142], [255, 220, 160], [48,  118, 222]),
-        ("badlands",       [255, 172, 122], [255, 188, 142], [54,  108, 212]),
-        ("savanna",        [250, 214, 148], [255, 222, 164], [46,  114, 218]),
+        ("dappled_forest", [252, 192, 134], [255, 202, 148], [46,  108, 218]),
+        ("birch_forest",   [206, 240, 166], [220, 245, 182], [38,  110, 222]),
+        ("dark_forest",    [110, 192, 148], [134, 204, 164], [24,   86, 188]),
+        ("forest",         [146, 224, 180], [168, 234, 196], [30,  102, 216]),
+        ("jungle",         [114, 230, 206], [138, 238, 218], [22,  108, 220]),
+        ("mangrove",       [112, 206, 178], [136, 216, 192], [28,   94, 198]),
+        ("swamp",          [134, 202, 152], [156, 212, 170], [42,   94, 176]),
+        ("taiga",          [134, 198, 244], [158, 212, 250], [24,   88, 208]),
+        ("ice_spikes",     [154, 220, 255], [178, 232, 255], [34,  106, 230]),
+        ("snowy",          [166, 220, 255], [188, 232, 255], [36,  108, 228]),
+        ("desert",         [255, 210, 142], [255, 220, 160], [38,  114, 228]),
+        ("badlands",       [255, 172, 122], [255, 188, 142], [46,  104, 218]),
+        ("savanna",        [250, 214, 148], [255, 222, 164], [38,  110, 224]),
         ("pale_garden",    [176, 184, 212], [190, 196, 222], [78,   90, 134]),
         ("mushroom",       [216, 164, 252], [228, 180, 255], [78,   92, 214]),
-        ("ocean",          [134, 208, 252], [158, 222, 255], [26,   98, 218]),
+        ("ocean",          [128, 212, 255], [154, 226, 255], [18,   92, 228]),
     ]
-    h_noon, h_mid, z_noon = [152, 210, 250], [178, 222, 252], [34, 104, 218]
+    h_noon, h_mid, z_noon = [146, 212, 255], [172, 224, 255], [24, 98, 224]
     for key, hn, hm, zn in palettes:
         if key in ident:
             h_noon, h_mid, z_noon = hn, hm, zn
@@ -623,13 +640,13 @@ def _build_v39_atmospherics(raw: dict) -> dict:
         "mie_start": {"0.0": 0.50, "0.14": 0.50, "0.20": 0.94, "0.25": 1.00, "0.34": 0.50, "0.66": 0.50, "0.75": 1.00, "0.80": 0.94, "0.86": 0.50, "1.0": 0.50},
         "max": {"0.0": 0.25, "1.0": 0.25},
     }
-    a["rayleigh_strength"] = {"0.0": 9.4, "0.14": 9.0, "0.25": 5.0, "0.34": 4.6, "0.66": 4.6, "0.75": 5.0, "0.86": 9.0, "1.0": 9.4}
-    # v4.1 Silky dramatic golden-hour atmospheric Mie scatter (crisp sunbeam shafts, zero white-out!)
+    a["rayleigh_strength"] = {"0.0": 9.8, "0.14": 9.3, "0.25": 5.2, "0.34": 4.6, "0.66": 4.6, "0.75": 5.2, "0.86": 9.3, "1.0": 9.8}
+    # v4.6 Cinema RTX atmospheric Mie scatter (crisp golden-hour God Rays, zero white-out!)
     a["sun_mie_strength"] = {
-        "0.0": 0.14, "0.14": 0.28, "0.19": 0.78, "0.25": 1.36, "0.30": 0.34, "0.35": 0.0,
-        "0.65": 0.0, "0.70": 0.34, "0.75": 1.32, "0.81": 0.78, "0.86": 0.28, "1.0": 0.14,
+        "0.0": 0.16, "0.14": 0.34, "0.19": 0.94, "0.25": 1.52, "0.30": 0.38, "0.35": 0.0,
+        "0.65": 0.0, "0.70": 0.38, "0.75": 1.48, "0.81": 0.94, "0.86": 0.34, "1.0": 0.16,
     }
-    # Balanced subtle silver moonlight glow (fixes overly bright blue night sky!)
+    # Balanced subtle silver moonlight glow (keeps night dark & realistic!)
     a["moon_mie_strength"] = {"0.0": 0.0, "0.34": 0.04, "0.50": 0.08, "0.66": 0.04, "1.0": 0.0}
     # Crisp non-square solar aureole!
     a["sun_glare_shape"] = {
@@ -659,30 +676,30 @@ def _build_v39_atmospherics(raw: dict) -> dict:
 
 def _build_v39_lighting(ident: str) -> dict:
     """
-    v4.1 Per-biome harmonized directional sunbeams & balanced realistic night darkness:
-      - Dramatic golden-hour sun drive (122 noon -> 158 golden -> 108 sunset) + sky.intensity=0.78
-        creates unmistakably rich cinema-grade volumetric God Rays against shaded trees (ZERO extra FPS cost!).
-      - Realistic atmospheric moonlit night (moon=0.27 peak at 0.50, ambient=0.015..0.020 — down from
-        v4.0's overbright 0.82 moon / 0.048 ambient!) so nights feel authentically dark & cozy around
-        torches/lanterns while keeping terrain and mobs safely visible!
+    v4.6 RTX Cinema Directional Sunbeams, Deep Seabed Penetration & Balanced Realistic Night:
+      - Stronger RTX directional sun drive (145 noon -> 168 afternoon -> 198 golden hour -> 132 sunset)
+        paired with sky.intensity=0.72 makes BOTH above-water God Rays AND underwater sunbeams/caustics
+        blaze dramatically against crisp soft RTX shadows (ZERO extra FPS cost!).
+      - Preserves balanced atmospheric moonlit night (moon=0.26 peak at 0.50, ambient=0.014..0.019)
+        and uniform orbital_offset_degrees=36.0 across every dimension!
     """
     low = ident.lower()
     # (key, amb_hex, amb_lux, noon_sun, golden_sun, sunset_sun)
     lit_profiles = [
-        ("cherry",         "#FFA6D4", 0.020, [255, 224, 238], [255, 190, 212], [255, 138, 156]),
-        ("dappled_forest", "#FFD898", 0.018, [255, 240, 208], [255, 202, 132], [255, 140, 68]),
-        ("birch_forest",   "#E2F4B2", 0.017, [255, 248, 218], [255, 218, 146], [255, 154, 78]),
-        ("dark_forest",    "#8CE2B4", 0.016, [238, 252, 232], [244, 216, 156], [248, 146, 80]),
-        ("forest",         "#A4EFC4", 0.017, [246, 252, 234], [255, 214, 152], [255, 148, 76]),
-        ("jungle",         "#92F0D8", 0.017, [240, 255, 244], [250, 220, 162], [255, 154, 84]),
-        ("swamp",          "#8EDBB8", 0.016, [234, 250, 232], [242, 214, 152], [246, 146, 82]),
-        ("pale_garden",    "#C6CEE8", 0.015, [224, 230, 248], [218, 210, 236], [216, 156, 174]),
-        ("taiga",          "#A6D6FF", 0.017, [240, 248, 255], [255, 216, 168], [255, 150, 92]),
-        ("snowy",          "#B2DEFF", 0.018, [242, 250, 255], [255, 222, 178], [255, 156, 98]),
-        ("warm",           "#FFD89C", 0.017, [255, 242, 212], [255, 200, 128], [255, 138, 66]),
-        ("ocean",          "#A8E0FF", 0.017, [248, 252, 255], [255, 216, 158], [255, 150, 82]),
+        ("cherry",         "#FFA6D4", 0.019, [255, 224, 238], [255, 190, 212], [255, 138, 156]),
+        ("dappled_forest", "#FFD898", 0.017, [255, 240, 208], [255, 202, 132], [255, 140, 68]),
+        ("birch_forest",   "#E2F4B2", 0.016, [255, 248, 218], [255, 218, 146], [255, 154, 78]),
+        ("dark_forest",    "#8CE2B4", 0.015, [238, 252, 232], [244, 216, 156], [248, 146, 80]),
+        ("forest",         "#A4EFC4", 0.016, [246, 252, 234], [255, 214, 152], [255, 148, 76]),
+        ("jungle",         "#92F0D8", 0.016, [240, 255, 244], [250, 220, 162], [255, 154, 84]),
+        ("swamp",          "#8EDBB8", 0.015, [234, 250, 232], [242, 214, 152], [246, 146, 82]),
+        ("pale_garden",    "#C6CEE8", 0.014, [224, 230, 248], [218, 210, 236], [216, 156, 174]),
+        ("taiga",          "#A6D6FF", 0.016, [240, 248, 255], [255, 216, 168], [255, 150, 92]),
+        ("snowy",          "#B2DEFF", 0.017, [242, 250, 255], [255, 222, 178], [255, 156, 98]),
+        ("warm",           "#FFD89C", 0.016, [255, 242, 212], [255, 200, 128], [255, 138, 66]),
+        ("ocean",          "#9EE2FF", 0.016, [248, 253, 255], [255, 218, 160], [255, 150, 82]),
     ]
-    amb_hex, amb_lux, s_noon, s_gold, s_set = "#C4E0FF", 0.015, [255, 248, 236], [255, 210, 152], [255, 146, 74]
+    amb_hex, amb_lux, s_noon, s_gold, s_set = "#B8DEFF", 0.014, [255, 249, 238], [255, 212, 154], [255, 146, 74]
     for key, ah, al, sn, sg, ss in lit_profiles:
         if key in low:
             amb_hex, amb_lux, s_noon, s_gold, s_set = ah, al, sn, sg, ss
@@ -696,9 +713,9 @@ def _build_v39_lighting(ident: str) -> dict:
                 "orbital": {
                     "sun": {
                         "illuminance": {
-                            "0.0": 122.0, "0.12": 138.0, "0.19": 158.0, "0.25": 108.0,
-                            "0.285": 12.0, "0.295": 0.0, "0.705": 0.0, "0.715": 12.0,
-                            "0.75": 108.0, "0.81": 158.0, "0.88": 138.0, "1.0": 122.0,
+                            "0.0": 145.0, "0.12": 168.0, "0.19": 198.0, "0.25": 132.0,
+                            "0.285": 16.0, "0.295": 0.0, "0.705": 0.0, "0.715": 16.0,
+                            "0.75": 132.0, "0.81": 198.0, "0.88": 168.0, "1.0": 145.0,
                         },
                         "color": {
                             "0.0": s_noon, "0.12": s_noon, "0.19": s_gold, "0.25": s_set,
@@ -707,7 +724,7 @@ def _build_v39_lighting(ident: str) -> dict:
                         },
                     },
                     "moon": {
-                        "illuminance": {"0.0": 0.0, "0.28": 0.0, "0.32": 0.19, "0.50": 0.27, "0.68": 0.19, "0.72": 0.0, "1.0": 0.0},
+                        "illuminance": {"0.0": 0.0, "0.28": 0.0, "0.32": 0.18, "0.50": 0.26, "0.68": 0.18, "0.72": 0.0, "1.0": 0.0},
                         "color": {"0.0": [146, 178, 255], "1.0": [146, 178, 255]},
                     },
                     "orbital_offset_degrees": 36.0,
@@ -716,14 +733,14 @@ def _build_v39_lighting(ident: str) -> dict:
             },
             "emissive": {"desaturation": 0.0},
             "ambient": {"color": amb_hex, "illuminance": amb_lux},
-            # sky.intensity=0.78 deepens forest canopy shadow contrast so golden God Rays gleam cleanly!
-            "sky": {"intensity": 0.78},
+            # sky.intensity=0.72 maximizes RTX shadow depth & volumetric God-Ray pop above and below water!
+            "sky": {"intensity": 0.72},
         },
     }
 
 
 def _build_v39_color_grading(raw: dict) -> dict:
-    """Delicate per-biome film mood grading (Cherry Grove subtle rose tint, Lush fresh emerald, Cool alpine, Warm gold!)."""
+    """v4.6 Crisp ACES Filmic RTX Color Grading — vivid azure oceans, golden sunbeams, Sakura rose & deep shadows!"""
     d = json.loads(json.dumps(raw))
     cg = d.get("minecraft:color_grading_settings", {})
     ident = cg.get("description", {}).get("identifier", "").lower()
@@ -732,26 +749,26 @@ def _build_v39_color_grading(raw: dict) -> dict:
         return d
 
     if "cherry" in ident:
-        mid_g, shad_g, sat, temp_k = [1.04, 0.96, 1.03], [1.06, 0.93, 1.04], [1.12, 1.06, 1.11], 6050.0
+        mid_g, shad_g, sat, temp_k = [1.04, 0.96, 1.03], [1.06, 0.93, 1.04], [1.13, 1.07, 1.12], 6050.0
     elif "swamp" in ident:
-        mid_g, shad_g, sat, temp_k = [0.97, 1.04, 1.00], [0.94, 1.04, 1.02], [1.06, 1.12, 1.08], 6350.0
+        mid_g, shad_g, sat, temp_k = [0.97, 1.04, 1.00], [0.94, 1.04, 1.02], [1.07, 1.13, 1.09], 6350.0
     elif "pale_garden" in ident:
         mid_g, shad_g, sat, temp_k = [0.97, 0.98, 1.04], [0.95, 0.97, 1.06], [0.92, 0.94, 1.04], 6800.0
     elif "lush" in ident:
-        mid_g, shad_g, sat, temp_k = [0.99, 1.03, 0.99], [0.95, 1.01, 1.01], [1.08, 1.12, 1.06], 6250.0
+        mid_g, shad_g, sat, temp_k = [0.99, 1.03, 1.00], [0.95, 1.01, 1.02], [1.09, 1.13, 1.10], 6250.0
     elif "cool" in ident or "snow" in ident or "taiga" in ident:
-        mid_g, shad_g, sat, temp_k = [0.97, 1.00, 1.04], [0.94, 0.98, 1.06], [1.06, 1.08, 1.12], 6750.0
+        mid_g, shad_g, sat, temp_k = [0.97, 1.00, 1.05], [0.94, 0.98, 1.07], [1.07, 1.10, 1.14], 6700.0
     elif "warm" in ident:
-        mid_g, shad_g, sat, temp_k = [1.04, 1.01, 0.95], [1.02, 0.98, 0.96], [1.12, 1.08, 1.04], 5700.0
+        mid_g, shad_g, sat, temp_k = [1.04, 1.01, 0.96], [1.02, 0.98, 0.97], [1.13, 1.09, 1.06], 5750.0
     elif "ocean" in ident:
-        mid_g, shad_g, sat, temp_k = [0.98, 1.01, 1.03], [0.95, 0.99, 1.05], [1.07, 1.10, 1.12], 6450.0
+        mid_g, shad_g, sat, temp_k = [0.97, 1.02, 1.05], [0.94, 1.00, 1.07], [1.08, 1.13, 1.16], 6450.0
     else:
-        mid_g, shad_g, sat, temp_k = [1.00, 1.00, 1.00], [0.96, 0.98, 1.02], [1.08, 1.09, 1.08], 6300.0
+        mid_g, shad_g, sat, temp_k = [1.00, 1.01, 1.02], [0.96, 0.98, 1.03], [1.09, 1.11, 1.12], 6300.0
 
     cg["color_grading"] = {
-        "midtones": {"contrast": [1.06, 1.06, 1.05], "gain": mid_g, "gamma": [2.2, 2.2, 2.2], "offset": [0.0, 0.0, 0.0], "saturation": sat},
-        "highlights": {"enabled": True, "highlightsMin": 1.14, "contrast": [1.02, 1.02, 1.02], "gain": [0.99, 0.98, 0.97], "gamma": [2.2, 2.2, 2.2], "offset": [0.0, 0.0, 0.0], "saturation": [1.04, 1.03, 1.02]},
-        "shadows": {"enabled": True, "shadowsMax": 0.28, "contrast": [1.04, 1.04, 1.05], "gain": shad_g, "gamma": [2.2, 2.2, 2.2], "offset": [0.0, 0.0, 0.0], "saturation": [1.05, 1.05, 1.06]},
+        "midtones": {"contrast": [1.08, 1.08, 1.07], "gain": mid_g, "gamma": [2.2, 2.2, 2.2], "offset": [0.0, 0.0, 0.0], "saturation": sat},
+        "highlights": {"enabled": True, "highlightsMin": 1.18, "contrast": [1.03, 1.03, 1.03], "gain": [1.01, 1.00, 0.99], "gamma": [2.2, 2.2, 2.2], "offset": [0.0, 0.0, 0.0], "saturation": [1.06, 1.05, 1.04]},
+        "shadows": {"enabled": True, "shadowsMax": 0.28, "contrast": [1.05, 1.05, 1.06], "gain": shad_g, "gamma": [2.2, 2.2, 2.2], "offset": [0.0, 0.0, 0.0], "saturation": [1.06, 1.06, 1.08]},
         "temperature": {"enabled": True, "temperature": temp_k, "type": "color_temperature"},
     }
     return d
@@ -759,15 +776,19 @@ def _build_v39_color_grading(raw: dict) -> dict:
 
 def install_v39_atmosphere_water_overhaul(stage_root: Path) -> Dict[str, int]:
     """
-    Installs complete v3.9 overhaul right BEFORE biomes_client.json, 1024x optimizer, and subpacks:
-      1. 3x3 oversampled 32-frame optical water_caustics.png + silky 16-frame water_still/flow PBR strips
-      2. Realistic rolling Gerstner water/*.json + crisp scale=0.44, power=2 caustics
+    Installs complete v4.6 RTX Crystal Water, Underwater God Rays, Seabed Caustics & Biome Atmosphere Overhaul
+    right BEFORE v4.0 RTX realism, biomes_client.json, 1024x optimizer, and subpacks:
+      1. 3x3 oversampled 32-frame high-contrast optical water_caustics.png + crystal-glass water_still/flow PBR strips
+      2. Bedrock 1.26.0 water/*.json with `biome_water_color_contribution` (0.38..0.56), pure crystal particle optics,
+         rolling Gerstner waves, blazing seabed caustics (`power=5, scale=0.36, frame_length=0.048`) + vanilla
+         `minecraft:default_water` override!
       3. Optically-thin high-chroma biome fogs (vibrant_ultra:fog_* + vanilla minecraft:fog_* overrides!)
-         + restored underwater volumetric sunbeam shafts (water.max_density=0.145, hg_g=0.87)
-      4. Distinct per-biome atmospherics, per-biome tinted lighting (incl. dedicated forest/birch/dappled/taiga!),
-         per-biome color grading, client_biome minecraft:sky_color & bulletproof dual-key biomes_client.json!
+         + dramatic crystal-azure underwater volumetric God-Ray shafts (`water.max_density=0.18, hg_g=0.91`,
+         instant-clear `distance.water.fog_end=156`, near-zero seabed absorption `[0.010, 0.005, 0.003]`)!
+      4. Distinct per-biome atmospherics, strong RTX directional lighting (`sun=145..198`, `sky.intensity=0.72`),
+         ACES RTX color grading, client_biome `minecraft:sky_color` & crystal-azure `water_appearance`!
     """
-    # 1. Optical Caustics & Realistic Silky Water Surface Strips
+    # 1. Optical Caustics & Realistic Silky Crystal Water Surface Strips
     env_dir = stage_root / "textures/environment"
     blk_dir = stage_root / "textures/blocks"
     env_dir.mkdir(parents=True, exist_ok=True)
@@ -787,14 +808,25 @@ def install_v39_atmosphere_water_overhaul(stage_root: Path) -> Dict[str, int]:
         Image.fromarray(m, mode="RGBA").save(blk_dir / f"{pref}_mers.png", format="PNG", compress_level=6)
         Image.fromarray(n, mode="RGB").save(blk_dir / f"{pref}_normal.png", format="PNG", compress_level=6)
 
-    # 2. Upgrade ALL water/*.json
+    # 2. Upgrade ALL water/*.json to Bedrock 1.26.0 + emit vanilla minecraft:default_water override!
     n_water = 0
-    for wp in sorted((stage_root / "water").glob("*.json")):
+    water_dir = stage_root / "water"
+    for wp in sorted(water_dir.glob("*.json")):
         out = _build_v39_water_json(json.loads(wp.read_text(encoding="utf-8")))
         wp.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
         n_water += 1
+    vanilla_default_w = _build_v39_water_json({
+        "format_version": "1.26.0",
+        "minecraft:water_settings": {
+            "description": {"identifier": "minecraft:default_water"},
+        },
+    })
+    (water_dir / "minecraft_default_water.json").write_text(
+        json.dumps(vanilla_default_w, indent=2) + "\n", encoding="utf-8"
+    )
+    n_water += 1
 
-    # 3. Upgrade ALL Overworld vibrant_ultra:fog_* JSONs (preserving v3.8 bright Nether & The End fogs!)
+    # 3. Upgrade ALL Overworld vibrant_ultra:fog_* JSONs (preserving v4.5 bright Nether & The End fogs!)
     n_custom_fogs = 0
     for fp in sorted((stage_root / "fogs").glob("*.json")):
         raw = json.loads(fp.read_text(encoding="utf-8"))
@@ -807,7 +839,7 @@ def install_v39_atmosphere_water_overhaul(stage_root: Path) -> Dict[str, int]:
         n_custom_fogs += 1
 
     # 3b. ALSO override Mojang's vanilla fogs/*_fog_setting.json (minecraft:fog_*) so NO vanilla fallback
-    # can ever overwrite Cherry Grove Sakura Pink or any biome's fog color on ANY Bedrock version!
+    # can ever overwrite Cherry Grove Sakura Pink, underwater God Rays, or biome fogs on ANY Bedrock version!
     n_vanilla_fogs = 0
     nether_end_map = {
         "minecraft:fog_hell": stage_root / "fogs/nether_wastes_fog_settings.json",
@@ -831,7 +863,7 @@ def install_v39_atmosphere_water_overhaul(stage_root: Path) -> Dict[str, int]:
             (stage_root / "fogs" / rp.name).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
             n_vanilla_fogs += 1
 
-    # 4. Upgrade ALL Overworld atmospherics/*.json + color_grading/*.json + lighting/*.json (+ add dedicated forest/birch/dappled/taiga lighting!)
+    # 4. Upgrade ALL Overworld atmospherics/*.json + color_grading/*.json + lighting/*.json (+ dedicated biome lighting!)
     for ap in sorted((stage_root / "atmospherics").glob("*.json")):
         out = _build_v39_atmospherics(json.loads(ap.read_text(encoding="utf-8")))
         ap.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
@@ -856,7 +888,7 @@ def install_v39_atmosphere_water_overhaul(stage_root: Path) -> Dict[str, int]:
     ]:
         (stage_root / "lighting" / fname).write_text(json.dumps(_build_v39_lighting(lid), indent=2) + "\n", encoding="utf-8")
 
-    # 5. Bind dedicated biome lighting + minecraft:sky_color across ALL 90 client_biome.json files!
+    # 5. Bind dedicated biome lighting + minecraft:sky_color + v4.6 crystal-azure water_appearance across ALL 90 biomes!
     n_biomes = 0
     for bp in sorted((stage_root / "biomes").glob("*.client_biome.json")):
         bd = json.loads(bp.read_text(encoding="utf-8"))
@@ -880,10 +912,23 @@ def install_v39_atmosphere_water_overhaul(stage_root: Path) -> Dict[str, int]:
         elif fog_id in ("vibrant_ultra:fog_forest", "vibrant_ultra:fog_flower_forest", "vibrant_ultra:fog_meadow"):
             comps["minecraft:lighting_identifier"] = {"lighting_identifier": "vibrant_ultra:forest_lighting"}
 
-        # Give Cherry Grove & tropical oceans slightly richer translucent turquoise surface tint
-        if "cherry" in b_id and "minecraft:water_appearance" in comps:
-            comps["minecraft:water_appearance"]["surface_color"] = "#38CCF8"
-            comps["minecraft:water_appearance"]["surface_opacity"] = 0.16
+        # v4.6 Crystal-Azure Maldives water_appearance (mixed cleanly into Vibrant Visuals via biome_water_color_contribution!)
+        if "minecraft:water_appearance" in comps:
+            if any(k in b_id for k in ("swamp", "mangrove")):
+                comps["minecraft:water_appearance"]["surface_color"] = "#24B494"
+                comps["minecraft:water_appearance"]["surface_opacity"] = 0.24
+            elif any(k in b_id for k in ("deep_cold", "deep_frozen", "cold_ocean", "frozen_ocean", "deep_ocean")):
+                comps["minecraft:water_appearance"]["surface_color"] = "#0CA8FF"
+                comps["minecraft:water_appearance"]["surface_opacity"] = 0.11
+            elif any(k in b_id for k in ("jungle", "warm_ocean", "lukewarm_ocean", "beach")):
+                comps["minecraft:water_appearance"]["surface_color"] = "#16D8FF"
+                comps["minecraft:water_appearance"]["surface_opacity"] = 0.08
+            elif "cherry" in b_id:
+                comps["minecraft:water_appearance"]["surface_color"] = "#22CEFF"
+                comps["minecraft:water_appearance"]["surface_opacity"] = 0.08
+            else:
+                comps["minecraft:water_appearance"]["surface_color"] = "#14C4FF"
+                comps["minecraft:water_appearance"]["surface_opacity"] = 0.09
 
         bp.write_text(json.dumps(bd, indent=2) + "\n", encoding="utf-8")
         n_biomes += 1

@@ -62,9 +62,9 @@ PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.5 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "3fdf7071-a0e2-45d7-b18b-2c90f2b63be5"
-REALISM_MODULE_UUID = "d8c8a078-7eeb-45a8-82af-fda6de002e5d"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.6 (clean first-tap import on Android & LeviLauncher!)
+REALISM_HEADER_UUID = "58f50c19-46ef-403d-ab92-1f176973ab15"
+REALISM_MODULE_UUID = "478316e2-834a-46be-86c1-fe819b9e9997"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -1659,30 +1659,31 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v4.5 ONE Single Giant Colorful Animated IterationT Black Hole & Orbiting Saturn in The End (<999 MB)
+    # 1. Manifest: v4.6 True Ray-Tracing Crystal-Azure Water, Underwater God Rays & Blazing Seabed Caustics (<999 MB)
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v4.5 (Single Animated IterationT Black Hole End & Zero-Purple)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v4.6 RTX (Crystal Water, Underwater God Rays & LeviLauncher Ready)",
             "description": (
-                "v4.5 Master Realism Edition (<999 MB): ONE SINGLE GIANT, FULL-COLOR, ANIMATED Java-IterationT "
-                "Gargantua Black Hole (16-frame swirling relativistic accretion disk + HDR bloom corona + rotating "
-                "colorful galaxy nebula + orbiting ringed Saturn exoplanet) rendered natively in The End sky via "
-                "Bedrock 1.21.130+ client biome triggers (ZERO repeating tiles, ZERO Behavior Pack, Achievements safe!) "
-                "over a seamless deep-space starfield; PLUS ALL v4.4 wins (Zero-Purple Android 16K/8K atlas, "
-                "real-life 3D furrowed trees, visible wet PBR puddles, 100% round sun & moon, 56-wave ocean, "
-                "all-biome falling leaves, God Rays, Nether volcanic smoke & 5 tiers 64x–1024x)!"
+                "v4.6 True Ray-Tracing Visuals Edition (<999 MB, Android Bedrock & LeviLauncher Ready): "
+                "Crystal-clear Maldives azure-blue water (Bedrock 1.26.0 biome_water_color_contribution + optical "
+                "mirror-glass reflections + 24–26 octave Gerstner waves), dramatic underwater volumetric God-Ray "
+                "light shafts (hg_g=0.91, 156-block deep clarity) & blazing power=5 optical refraction caustics "
+                "dancing all the way down to the seabed, boosted above-water God Rays + soft RTX shadows + ACES "
+                "filmic grading; PLUS ALL v4.5/v4.4 wins (single giant animated IterationT Black Hole & Saturn in "
+                "The End, Zero-Purple 16K/8K Android atlas, real 3D trees, wet PBR puddles, round sun & moon, "
+                "Sakura pink & biome fogs, Nether volcanic smoke & 5 selectable resolution tiers 64x–1024x)!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [4, 5, 0],
+            "version": [4, 6, 0],
             "min_engine_version": [1, 21, 130],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v4.5 Single Animated IterationT Black Hole End & Zero-Purple Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v4.6 RTX Crystal Water, Underwater God Rays & Seabed Caustics Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [4, 5, 0],
+                "version": [4, 6, 0],
             }
         ],
         "capabilities": ["pbr"],
@@ -2077,8 +2078,8 @@ def build_1024_3d_realism_pack() -> Path:
     # Matches Mojang's exact remove_all_prior_fog=False on default so default NEVER wipes out per-biome fog!
     bc_biomes: Dict[str, dict] = {
         "default": {
-            "water_surface_color": "#32D4FF",
-            "water_surface_transparency": 0.16,
+            "water_surface_color": "#14C4FF",
+            "water_surface_transparency": 0.09,
             "fog_identifier": "vibrant_ultra:fog_default",
             "remove_all_prior_fog": False,
             "inherit_from_prior_fog": False,
@@ -2182,10 +2183,11 @@ def build_1024_3d_realism_pack() -> Path:
     sample_dir = PROJECT_ROOT / "previews" / "realism_1024_3d_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
     telemetry = {
-        "version": "4.5.0",
+        "version": "4.6.0",
         "root_1024_vram_mb": root_vram_mb,
         "android_1024_opt": opt_stats,
         "subpacks": subpack_stats,
+        "water_atmo_v46": v39_stats,
         "leaves_v44": leaf_stats,
         "realistic_trees_v44": v44_trees_stats,
         "rtx_v40": rtx_v40_stats,
@@ -2196,13 +2198,20 @@ def build_1024_3d_realism_pack() -> Path:
         "textures_list_count": len(tl_sorted),
     }
     (sample_dir / "v36_subpack_stats.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
-    (sample_dir / "v45_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
+    (sample_dir / "v46_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
     sky_pano_preview.save(sample_dir / "sky_day_sunset_panorama.png", format="PNG", compress_level=6)
-    caustics_256.crop((0, 0, 256, 256)).save(sample_dir / "v34_water_caustics_f0.png", format="PNG")
-    Image.fromarray(ws_norm[:256, :256], mode="RGB").save(sample_dir / "v32_water_still_normal_f0.png", format="PNG")
-    Image.fromarray(ws_alb[:256, :256], mode="RGBA").save(sample_dir / "v36_water_still_rtx_f0.png", format="PNG")
+    with Image.open(STAGE_ROOT / "textures/environment/water_caustics.png") as im_c:
+        im_c.crop((0, 0, 256, 256)).save(sample_dir / "v46_water_caustics_f0.png", format="PNG")
+        im_c.crop((0, 8 * 256, 256, 9 * 256)).save(sample_dir / "v46_water_caustics_f8.png", format="PNG")
+    with Image.open(STAGE_ROOT / "textures/blocks/water_still_grey.png") as im_ws:
+        im_ws.crop((0, 0, 256, 256)).save(sample_dir / "v46_water_still_f0.png", format="PNG")
+    with Image.open(STAGE_ROOT / "textures/blocks/water_still_grey_normal.png") as im_wn:
+        im_wn.crop((0, 0, 256, 256)).save(sample_dir / "v46_water_still_normal_f0.png", format="PNG")
+    with Image.open(STAGE_ROOT / "textures/blocks/water_still_grey_mers.png") as im_wm:
+        im_wm.crop((0, 0, 256, 256)).save(sample_dir / "v46_water_still_mers_f0.png", format="PNG")
     for rel, out_n in [
         ("textures/blocks/grass_top.png", "grass_top_1024.png"),
+        ("textures/blocks/sand.png", "v46_sand_seabed.png"),
         ("textures/blocks/log_oak.png", "v44_log_oak_1024.png"),
         ("textures/blocks/log_birch.png", "v44_log_birch_1024.png"),
         ("textures/blocks/log_spruce.png", "v44_log_spruce_1024.png"),
@@ -2400,20 +2409,33 @@ def build_1024_3d_realism_pack() -> Path:
                     ua = set(np.unique(np.asarray(im)[..., 3]).tolist())
                     assert ua == {0, 1, 255}, f"leather_1 lost Bedrock dyeable alpha! got {ua}"
 
-        # Verify v4.1 Overworld Silky God Rays (hg_g=0.89..0.92, golden sun>=150) + Balanced Realistic Night Darkness + Sakura Pink Fog!
+        # Verify v4.6 RTX Soft Shadows + Overworld God Rays + Blazing Crystal-Azure Underwater God Rays + Realistic Night + Sakura Pink Fog!
+        for sh_p in (
+            "shadows/global.json",
+            "subpacks/smooth_64x/shadows/global.json",
+            "subpacks/hd_128x/shadows/global.json",
+            "subpacks/ultra_256x/shadows/global.json",
+            "subpacks/pro_512x/shadows/global.json",
+            "subpacks/realism_1024_3d/shadows/global.json",
+        ):
+            sh_j = json.loads(z.read(sh_p))["minecraft:shadow_settings"]
+            assert sh_j["shadow_style"] == "soft_shadows", f"{sh_p} must use soft_shadows for RTX!"
+
         dfog = json.loads(z.read("fogs/dappled_forest_fog_settings.json"))["minecraft:fog_settings"]
-        assert 0.036 <= dfog["volumetric"]["density"]["air"]["max_density"] <= 0.062, "Dappled forest fog density out of v4.1 silky sweet spot!"
-        assert dfog["volumetric"]["density"]["air"]["max_density_height"] >= 170.0, "Mountain fog ceiling too low!"
-        assert 0.89 <= dfog["volumetric"]["henyey_greenstein_g"]["air"]["henyey_greenstein_g"] <= 0.93, "Dappled forest HG g out of v4.1 silky god-ray sweet spot!"
+        assert 0.036 <= dfog["volumetric"]["density"]["air"]["max_density"] <= 0.062, "Dappled forest fog density out of v4.6 silky sweet spot!"
+        assert dfog["volumetric"]["density"]["air"]["max_density_height"] >= 180.0, "Mountain fog ceiling too low!"
+        assert 0.90 <= dfog["volumetric"]["henyey_greenstein_g"]["air"]["henyey_greenstein_g"] <= 0.94, "Dappled forest HG g out of v4.6 god-ray sweet spot!"
         for cherry_path in ("fogs/cherry_grove_fog_settings.json", "fogs/cherry_grove_fog_setting.json"):
             cfog = json.loads(z.read(cherry_path))["minecraft:fog_settings"]
             assert 0.038 <= cfog["volumetric"]["density"]["air"]["max_density"] <= 0.062, f"{cherry_path} density out of Sakura sweet spot!"
             c_sc = cfog["volumetric"]["media_coefficients"]["air"]["scattering"]
             assert c_sc[0] >= 0.55 and c_sc[1] <= 0.05 and c_sc[2] >= 0.28, f"{cherry_path} must stay vivid Sakura Pink without white-out! got {c_sc}"
-            assert 0.88 <= cfog["volumetric"]["henyey_greenstein_g"]["air"]["henyey_greenstein_g"] <= 0.93, f"{cherry_path} HG g out of v4.1 silky god-ray range!"
-            assert cfog["distance"]["water"]["fog_end"] >= 75.0, "Underwater visibility must be >= 75 blocks!"
-            assert cfog["volumetric"]["density"]["water"]["max_density"] >= 0.12, "Underwater volumetric sunbeam shafts must be active (>=0.12)!"
-            assert cfog["volumetric"]["henyey_greenstein_g"]["water"]["henyey_greenstein_g"] >= 0.85, "Underwater sunbeam HG g must be >= 0.85!"
+            assert 0.89 <= cfog["volumetric"]["henyey_greenstein_g"]["air"]["henyey_greenstein_g"] <= 0.94, f"{cherry_path} HG g out of v4.6 god-ray range!"
+            assert cfog["distance"]["water"]["fog_end"] >= 140.0, "v4.6 underwater deep clarity must be >= 140 blocks!"
+            assert cfog["distance"]["water"]["transition_fog"]["init_fog"]["fog_end"] >= 80.0, "v4.6 underwater init_fog must be instant-clear (>=80)!"
+            assert cfog["volumetric"]["density"]["water"]["max_density"] >= 0.17, "v4.6 underwater volumetric God-Ray shafts must be active (>=0.17)!"
+            assert cfog["volumetric"]["henyey_greenstein_g"]["water"]["henyey_greenstein_g"] >= 0.90, "v4.6 underwater God-Ray HG g must be >= 0.90!"
+            assert max(cfog["volumetric"]["media_coefficients"]["water"]["absorption"]) <= 0.015, "v4.6 underwater seabed absorption must stay ultra-low (<=0.015)!"
 
         datm = json.loads(z.read("atmospherics/atmospherics.json"))["minecraft:atmosphere_settings"]
         assert datm["sun_glare_shape"]["0.0"] <= 0.025 and datm["sun_glare_shape"]["0.25"] <= 0.08, "sun_glare_shape must stay crisp non-square!"
@@ -2424,10 +2446,11 @@ def build_1024_3d_realism_pack() -> Path:
         assert catm["sky_horizon_color"]["0.0"] != datm["sky_horizon_color"]["0.0"], "Biome atmospherics must have distinct horizon colors!"
 
         glit = json.loads(z.read("lighting/global.json"))["minecraft:lighting_settings"]
-        assert 0.72 <= glit["sky"]["intensity"] <= 0.84, "sky.intensity must balance dramatic God Rays & crisp shadows!"
-        assert glit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.19"] >= 150.0, "Golden-hour sun must drive cinema God Rays (>=150)!"
-        assert glit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.25"] >= 100.0, "Sunrise/sunset sun must drive God Rays (>=100)!"
-        assert 0.20 <= glit["directional_lights"]["orbital"]["moon"]["illuminance"]["0.50"] <= 0.32, "Night moon illuminance must be balanced realistic dark (0.20..0.32)!"
+        assert 0.70 <= glit["sky"]["intensity"] <= 0.78, "v4.6 sky.intensity must carve crisp RTX shadows & God Rays (0.70..0.78)!"
+        assert glit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.0"] >= 140.0, "v4.6 noon sun must drive blazing seabed caustics (>=140)!"
+        assert glit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.19"] >= 190.0, "v4.6 golden-hour sun must drive RTX God Rays (>=190)!"
+        assert glit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.25"] >= 125.0, "v4.6 sunrise/sunset sun must drive God Rays (>=125)!"
+        assert 0.20 <= glit["directional_lights"]["orbital"]["moon"]["illuminance"]["0.50"] <= 0.30, "Night moon illuminance must be balanced realistic dark (0.20..0.30)!"
         assert 0.012 <= glit["ambient"]["illuminance"] <= 0.022, "Overworld ambient illuminance must prevent overbright nights (0.012..0.022)!"
         clit = json.loads(z.read("lighting/cherry_grove_lighting.json"))["minecraft:lighting_settings"]
         assert clit["ambient"]["color"] == "#FFA6D4", "Cherry Grove lighting must have Sakura Rose ambient!"
@@ -2435,10 +2458,10 @@ def build_1024_3d_realism_pack() -> Path:
         with z.open("textures/blocks/water_still_grey.png") as f:
             w_arr = np.asarray(Image.open(f).convert("RGBA"))
             w_alpha_mean = float(w_arr[..., 3].mean())
-            assert w_alpha_mean < 85.0, f"Water alpha too opaque! mean={w_alpha_mean:.1f}"
+            assert w_alpha_mean <= 42.0, f"v4.6 crystal water alpha too opaque! mean={w_alpha_mean:.1f}"
         with z.open("textures/blocks/water_still_grey_normal.png") as f:
             wn_arr = np.asarray(Image.open(f).convert("RGB"))
-            assert int(wn_arr[..., 0].max() - wn_arr[..., 0].min()) >= 12, "Water normal map must have real liquid ripple relief!"
+            assert int(wn_arr[..., 0].max() - wn_arr[..., 0].min()) >= 14, "Water normal map must have crisp liquid ripple relief!"
 
         # Verify animated grass, seagrass, kelp, corals, pulsing magma, Nether stems & v4.4 RGBA lava_flow!
         fb_list = json.loads(z.read("textures/flipbook_textures.json"))
@@ -2547,10 +2570,21 @@ def build_1024_3d_realism_pack() -> Path:
         for req_tl in ("textures/environment/water_caustics", "textures/items/ender_eye", "textures/items/ender_pearl", "textures/blocks/end_portal"):
             assert req_tl in tlist, f"{req_tl} missing from textures_list.json!"
         with z.open("textures/environment/water_caustics.png") as f:
-            cw, ch = Image.open(f).size
+            cim = Image.open(f).convert("RGB")
+            cw, ch = cim.size
             assert cw == 256 and ch == 8192, f"Expected 256x8192 caustics, got {cw}x{ch}"
+            c0 = np.asarray(cim.crop((0, 0, 256, 256)), dtype=np.float32)
+            c_peak = float(c0.max())
+            c_mean = float(c0.mean())
+            assert c_peak >= 245.0, f"v4.6 caustics peak too dim for seabed light! peak={c_peak:.1f}"
+            assert c_mean <= 80.0 and (c_peak / max(c_mean, 1.0)) >= 3.2, (
+                f"v4.6 caustics contrast ratio too flat for power=5! mean={c_mean:.1f}, peak={c_peak:.1f}"
+            )
+        assert "water/minecraft_default_water.json" in names, "Missing vanilla minecraft:default_water override!"
+        for sp_w in ("smooth_64x", "hd_128x", "ultra_256x", "pro_512x", "realism_1024_3d"):
+            assert f"subpacks/{sp_w}/water/minecraft_default_water.json" in names, f"Missing minecraft_default_water.json in {sp_w}!"
 
-        # Strict Bedrock schema validation on ALL water, atmospherics, lighting, fogs & biomes JSONs!
+        # Strict Bedrock 1.26.0 schema validation on ALL water, atmospherics, lighting, fogs & biomes JSONs!
         caustics_ref = None
         defined_fog_ids: Set[str] = set()
         defined_light_ids: Set[str] = set()
@@ -2562,9 +2596,13 @@ def build_1024_3d_realism_pack() -> Path:
                 orb_deg = ls.get("directional_lights", {}).get("orbital", {}).get("orbital_offset_degrees")
                 assert abs(float(orb_deg) - 36.0) < 1e-4, f"{n}: orbital_offset_degrees={orb_deg} != 36.0!"
             elif n.startswith("water/") and n.endswith(".json"):
-                ws = json.loads(z.read(n))["minecraft:water_settings"]
+                wdoc = json.loads(z.read(n))
+                assert wdoc.get("format_version") == "1.26.0", f"{n}: expected format_version '1.26.0' for biome_water_color_contribution!"
+                ws = wdoc["minecraft:water_settings"]
                 w = ws["waves"]
                 c = ws["caustics"]
+                bwc = float(ws.get("biome_water_color_contribution", -1.0))
+                assert 0.35 <= bwc <= 0.65, f"{n}: biome_water_color_contribution={bwc} out of v4.6 crystal azure range!"
                 assert w["enabled"] is True, f"{n}: waves must be enabled"
                 assert 0.30 <= w["depth"] <= 3.0, f"{n}: depth {w['depth']} too flat (expected >=0.30)!"
                 assert 0.01 <= w["frequency"] <= 3.0, f"{n}: frequency {w['frequency']} out of [0.01, 3.0]"
@@ -2572,8 +2610,9 @@ def build_1024_3d_realism_pack() -> Path:
                 assert 1.0 <= w["shape"] <= 10.0, f"{n}: shape out of [1, 10]"
                 assert 0.01 <= w["speed"] <= 10.0, f"{n}: speed out of [0.01, 10]"
                 assert 0.15 <= w.get("sampleWidth", 0.0) <= 1.0, f"{n}: sampleWidth missing or noisy!"
-                assert 0.1 <= c["scale"] <= 5.0 and abs(c["scale"] - 0.44) < 1e-6, f"{n}: caustics scale={c['scale']} != 0.44"
-                assert isinstance(c["power"], int) and 1 <= c["power"] <= 6, f"{n}: caustics power must be int in [1,6], got {c['power']!r}"
+                assert 0.1 <= c["scale"] <= 5.0 and abs(c["scale"] - 0.36) < 1e-6, f"{n}: caustics scale={c['scale']} != 0.36"
+                assert isinstance(c["power"], int) and c["power"] == 5, f"{n}: v4.6 seabed caustics power expected int 5, got {c['power']!r}"
+                assert abs(float(c["frame_length"]) - 0.048) < 1e-6, f"{n}: caustics frame_length={c['frame_length']} != 0.048"
                 if caustics_ref is None:
                     caustics_ref = c
                 else:
@@ -2720,7 +2759,7 @@ def build_1024_3d_realism_pack() -> Path:
         assert pbr_cfg["blocks"]["global_metalness_emissive_roughness_subsurface"][2] <= 160, "pbr/global.json blocks roughness too high for RTX!"
         assert pbr_cfg["items"]["global_metalness_emissive_roughness_subsurface"][2] <= 90, "pbr/global.json items roughness too high for RTX!"
         cm_cfg = json.loads(z.read("cubemaps/cubemap.json"))["minecraft:cubemap_settings"]["lighting"]
-        assert float(cm_cfg["sky_light_contribution"]) >= 0.85, "cubemap sky_light_contribution too low for RTX!"
+        assert float(cm_cfg["sky_light_contribution"]) >= 0.92, "v4.6 cubemap sky_light_contribution too low for RTX water reflections!"
 
         def _load_block_mers(block_rel: str) -> np.ndarray:
             ts_j = json.loads(z.read(f"textures/blocks/{block_rel}.texture_set.json"))["minecraft:texture_set"]
@@ -2731,9 +2770,9 @@ def build_1024_3d_realism_pack() -> Path:
                 return np.asarray(Image.open(mf), dtype=np.float32)
 
         ws_m = _load_block_mers("water_still_grey")
-        assert float(ws_m[..., 2].mean()) <= 5.0 and float(ws_m[..., 3].mean()) >= 110.0, f"water_still_grey MERS not RTX mirror-gloss: R={ws_m[..., 2].mean():.1f}, S={ws_m[..., 3].mean():.1f}"
+        assert float(ws_m[..., 2].mean()) <= 3.5 and float(ws_m[..., 3].mean()) >= 138.0, f"v4.6 water_still_grey MERS not RTX mirror-glass: R={ws_m[..., 2].mean():.1f}, S={ws_m[..., 3].mean():.1f}"
         wf_m = _load_block_mers("water_flow_grey")
-        assert float(wf_m[..., 2].mean()) <= 6.0 and float(wf_m[..., 3].mean()) >= 110.0, f"water_flow_grey MERS not RTX mirror-gloss: R={wf_m[..., 2].mean():.1f}, S={wf_m[..., 3].mean():.1f}"
+        assert float(wf_m[..., 2].mean()) <= 4.5 and float(wf_m[..., 3].mean()) >= 136.0, f"v4.6 water_flow_grey MERS not RTX mirror-glass: R={wf_m[..., 2].mean():.1f}, S={wf_m[..., 3].mean():.1f}"
         for met_b in ("gold_block", "iron_block", "diamond_block"):
             mm = _load_block_mers(met_b)
             assert float(mm[..., 2].mean()) <= 32.0, f"RTX mirror metal {met_b} roughness too high: {mm[..., 2].mean():.1f}"
