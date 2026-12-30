@@ -344,13 +344,25 @@ def _build_v39_overworld_fog(ident: str) -> dict:
     w_scat = [0.018, 0.048, 0.038] if is_swamp_w else [0.020, 0.054, 0.080]
     w_abs = [0.056, 0.024, 0.038] if is_swamp_w else [0.044, 0.014, 0.007]
 
+    # v4.2 Moody Overcast Stormy Rain Fog (activates ONLY during rain/thunderstorms — sunny days stay 100% vivid!)
+    if any(k in low for k in ("forest", "jungle", "swamp", "mangrove", "bamboo", "meadow")):
+        wx_col = "#2B383B"
+    elif any(k in low for k in ("cherry", "flower", "mushroom")):
+        wx_col = "#3E3A4C"
+    elif any(k in low for k in ("taiga", "snow", "ice", "frozen", "mountain", "pale_garden")):
+        wx_col = "#424B58"
+    elif any(k in low for k in ("desert", "badlands", "mesa", "savanna")):
+        wx_col = "#4A433E"
+    else:
+        wx_col = "#344050"
+
     return {
         "format_version": "1.21.90",
         "minecraft:fog_settings": {
             "description": {"identifier": ident},
             "distance": {
                 "air": {"fog_start": fstart, "fog_end": fend, "fog_color": fcol, "render_distance_type": "render"},
-                "weather": {"fog_start": 0.22, "fog_end": 0.72, "fog_color": "#6E829B", "render_distance_type": "render"},
+                "weather": {"fog_start": 0.06, "fog_end": 0.44, "fog_color": wx_col, "render_distance_type": "render"},
                 "water": {
                     "fog_start": 0.0,
                     "fog_end": w_end,
@@ -370,7 +382,7 @@ def _build_v39_overworld_fog(ident: str) -> dict:
             "volumetric": {
                 "density": {
                     "air": air_dens,
-                    "weather": {"max_density": 0.085, "max_density_height": 96.0, "zero_density_height": 260.0},
+                    "weather": {"max_density": 0.22, "max_density_height": 145.0, "zero_density_height": 300.0},
                     "water": {"max_density": w_dens, "uniform": True},
                 },
                 "media_coefficients": {

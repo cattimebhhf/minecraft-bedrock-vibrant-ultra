@@ -58,7 +58,13 @@ def _target_dims_for_tier(
     Preserves exact POT aspect ratios (e.g. 1024x512 armor -> 512x256 / 256x128 / 128x64 / 64x32)
     and exact flipbook frame counts!
     """
-    if "colormap/" in rel_posix or rel_posix.endswith("clouds.png") or rel_posix.endswith("end_portal_colors.png"):
+    if (
+        "colormap/" in rel_posix
+        or rel_posix.startswith("textures/particle/")
+        or rel_posix.endswith("clouds.png")
+        or rel_posix.endswith("weather.png")
+        or rel_posix.endswith("end_portal_colors.png")
+    ):
         return w, h, False, 1
 
     # Environment textures (cubemap, sun, moon, end_sky, end_flash, water_caustics)
@@ -136,10 +142,10 @@ def _downscale_one_png(
 def _mirror_vv_configs_to_subpack(stage_root: Path, sub_dir: Path) -> None:
     """
     Mirror Vibrant Visuals JSON configs (fogs, biomes, biomes_client.json, atmospherics,
-    lighting, water, color_grading, cubemaps, shadows) into each subpack (~30 KB compressed)
-    so 64x, 128x, 256x, 512x, and 1024x all guarantee 100% identical God Rays, Biome Fog & RTX Water!
+    lighting, water, color_grading, cubemaps, shadows, particles) into each subpack (~35 KB compressed)
+    so 64x, 128x, 256x, 512x, and 1024x all guarantee 100% identical God Rays, Biome Fog, RTX Water & Rain Puddles!
     """
-    for folder in ("shadows", "fogs", "biomes", "atmospherics", "lighting", "water", "color_grading", "cubemaps"):
+    for folder in ("shadows", "fogs", "biomes", "atmospherics", "lighting", "water", "color_grading", "cubemaps", "particles"):
         src_d = stage_root / folder
         if src_d.exists():
             dst_d = sub_dir / folder

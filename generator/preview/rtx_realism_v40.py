@@ -724,8 +724,11 @@ def _polish_single_mers(
 
         lum_n = _norm_field(lum, fol_mask)
         metal = np.where(fol_mask, 0.0, metal)
-        # Waxy sunlit leaf/blade cuticle sheen (crisp specular highlights without milky washout!)
-        waxy_r = np.clip(np.rint(126.0 - 74.0 * lum_n), 48.0, 138.0)
+        # Preserve v4.2 high-contrast rain-wet outer leaves/raindrops (R=5..36) vs matte sheltered inner canopy (R=122..166)!
+        if "leave" in base:
+            waxy_r = rough
+        else:
+            waxy_r = np.clip(np.rint(110.0 - 66.0 * lum_n), 34.0, 122.0)
         rough = np.where(fol_mask, waxy_r, rough)
 
         if has_sss:
