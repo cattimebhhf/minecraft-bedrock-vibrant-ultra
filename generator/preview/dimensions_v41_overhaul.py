@@ -363,366 +363,105 @@ def generate_photorealistic_lava_strip_v41(
 
 def generate_iterationt_black_hole_flash_1024(size: int = 1024, seed: int = 4199) -> Image.Image:
     """
-    1024x1024 RGBA ONE SINGLE GIANT BRIGHT IterationT / Interstellar Gargantua Black Hole
-    for `textures/environment/end_flash.png`!
-      - Massive iconic golden-white Gargantua Black Hole filling ~88% of the celestial canvas.
-      - Jet-black circular event horizon shadow (RGB=0, A=255), incandescent white-gold
-        Einstein photon ring, sweeping gravitationally lensed upper & lower arches, wide
-        tilted Keplerian glowing amber-gold-orange-crimson accretion disk with relativistic
-        Doppler beaming, front equatorial plasma bridge & delicate golden IMAX anamorphic flare!
-      - Outer edge smoothly fades to EXACT RGB=(0,0,0), A=0 (zero square box in BOTH additive
-        AND alpha blend modes!).
+    1024x1024 RGBA Soft Radiant Multi-Color Cosmic Aurora Energy Pulse for `textures/environment/end_flash.png` (v4.5)!
+      - In v4.5, the ONE SINGLE GIANT ANIMATED IterationT Black Hole + Orbiting Ringed Saturn lives
+        permanently in The End sky via `end_blackhole_v45.py`!
+      - Therefore `end_flash.png` MUST NOT draw a competing second static black hole during Mojang's
+        periodic ~2s End Flash; instead it casts an ethereal violet-gold-cyan gravitational wave shimmer
+        whose outer border strictly fades to EXACT RGB=(0,0,0), A=0!
     """
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     u = (xx / (size - 1) - 0.5) * 2.0
     v = (yy / (size - 1) - 0.5) * 2.0
-    r_raw = np.sqrt(u * u + v * v + 1e-6)
+    r = np.sqrt(u * u + v * v + 1e-6)
+    ang = np.arctan2(v, u)
 
-    # Classic IterationT / Interstellar diagonal cinematic tilt (-16 deg)
-    rad = math.radians(-16.0)
-    ca, sa = math.cos(rad), math.sin(rad)
-    xr = u * ca - v * sa
-    yr = u * sa + v * ca
-    r = np.sqrt(xr * xr + yr * yr + 1e-6)
-    ang = np.arctan2(yr, xr)
+    n1 = normalize01(domain_warp_fbm((size, size), period=4, octaves=4, warp_amp=0.26, seed=seed))
+    n2 = normalize01(fbm((size, size), period=8, octaves=4, seed=seed + 19))
 
-    # Rich multi-scale swirling Keplerian plasma turbulence
-    swirl_l = normalize01(domain_warp_fbm((size, size), period=6, octaves=5, warp_amp=0.28, seed=seed))
-    swirl_m = normalize01(fbm((size, size), period=14, octaves=5, seed=seed + 17))
-    swirl_f = normalize01(fbm((size, size), period=32, octaves=4, seed=seed + 37))
+    # Ethereal expanding cosmic ripple wave + soft radiant aurora glow (NO black hole!)
+    core_glow = np.exp(-((r / 0.36) ** 2)) * (0.65 + 0.35 * n1)
+    ripple = np.exp(-(((r - 0.48) / 0.14) ** 2)) * (0.55 + 0.45 * np.cos(3.0 * ang + n2 * 3.0))
+    rays = np.exp(-((r / 0.68) ** 1.8)) * (0.50 + 0.50 * np.cos(6.0 * ang + n1 * 2.2)) ** 2 * 0.42
 
-    # GIANT Event Horizon radius (fills the sky impressively!)
-    eh_r = 0.215
-    shadow = smoothstep(eh_r * 1.035, eh_r * 0.945, r)
-
-    # 1. Blazing Razor-Sharp Einstein Photon Ring hugging the black hole shadow!
-    photon_ring = np.exp(-((r - eh_r * 1.045) / (eh_r * 0.055)) ** 2) * (1.25 + 0.30 * np.cos(ang + 0.4))
-    photon_halo = np.exp(-((r - eh_r * 1.15) / (eh_r * 0.20)) ** 2) * (0.78 + 0.22 * swirl_m)
-
-    # 2. Iconic Gravitationally-Lensed Upper & Lower Einstein Arches (back of disk bent over/under!)
-    # Upper arch slightly brighter & thicker than lower arch (authentic Gargantua optical asymmetry!)
-    arch_scale_y = np.where(yr < 0.0, 0.94, 1.06)
-    lens_r = np.sqrt((xr * 0.92) ** 2 + (yr * arch_scale_y) ** 2 + 1e-6)
-    arch_vert = smoothstep(0.02, 0.42, np.abs(yr) / (r + 1e-4))
-    arch_outer = np.exp(-((lens_r - eh_r * 1.46) / (eh_r * 0.44)) ** 2) * (0.42 + 0.58 * arch_vert)
-    arch_inner = np.exp(-((lens_r - eh_r * 1.18) / (eh_r * 0.16)) ** 2) * (0.60 + 0.40 * arch_vert)
-    # Fine concentric swirling plasma rings inside the lensed Einstein halo!
-    ring_waves = 0.72 + 0.28 * np.sin((lens_r / eh_r) * 14.0 + swirl_l * 5.2 + swirl_f * 2.2)
-    lensed_arch = (arch_outer * 1.05 + arch_inner * 0.92) * ring_waves * smoothstep(eh_r * 0.97, eh_r * 1.12, r)
-
-    # 3. Wide Tilted Relativistic Keplerian Accretion Disk (razor-sleek IterationT silhouette!)
-    disk_r = np.sqrt((xr * 0.35) ** 2 + (yr * 3.85) ** 2 + 1e-6)
-    disk_env = smoothstep(eh_r * 0.72, eh_r * 1.12, disk_r) * np.exp(-((np.abs(disk_r - eh_r * 1.26) / (eh_r * 1.38)) ** 1.48))
-    # Razor-fine concentric Keplerian sheared plasma filaments!
-    spiral_ph = (disk_r / eh_r) * 14.0 - ang * 2.0 + swirl_l * 4.2 + swirl_m * 2.2 + swirl_f * 1.4
-    filaments = 0.58 + 0.42 * (0.5 + 0.5 * np.sin(spiral_ph)) * (0.58 + 0.42 * swirl_f)
-    # Authentic Relativistic Doppler Beaming: approaching left side (xr < 0) blazes white-gold-blue,
-    # receding right side (xr > 0) shifts deeper fiery amber-orange!
-    doppler_x = np.clip(-xr / (r + 0.12), -1.0, 1.0)
-    doppler_boost = 0.86 + 0.48 * doppler_x
-    disk_power = disk_env * filaments * doppler_boost * 1.82
-
-    # 4. Crisp Equatorial Front Plasma Bridge crossing IN FRONT of the black hole shadow!
-    eq_y = (yr - eh_r * 0.03) / (eh_r * 0.125)
-    eq_x = np.abs(xr) / (eh_r * 3.55)
-    eq_core = np.exp(-(eq_y ** 2)) * np.exp(-(eq_x ** 2.1)) * (0.76 + 0.24 * swirl_m)
-    eq_fil = 0.74 + 0.26 * np.sin(xr * 26.0 + swirl_l * 5.0 + swirl_f * 2.5)
-    equator_bridge = eq_core * eq_fil * doppler_boost
-
-    # 5. Delicate Golden IMAX Anamorphic Lens Flare + Soft Outer Cosmic Corona
-    anamorphic = (
-        np.exp(-((yr / (eh_r * 0.052)) ** 2))
-        * np.exp(-((np.abs(xr) / 0.86) ** 1.5))
-        * 0.62
+    rgb = (
+        np.array([1.00, 0.80, 0.42], dtype=np.float32) * (core_glow * 0.78)[..., None]
+        + np.array([0.78, 0.28, 0.96], dtype=np.float32) * ((ripple * 0.72 + rays * 0.55))[..., None]
+        + np.array([0.28, 0.86, 1.00], dtype=np.float32) * (ripple * 0.48 * n2)[..., None]
     )
-    corona = np.exp(-((r / (eh_r * 3.25)) ** 1.65)) * (0.68 + 0.32 * swirl_l)
+    edge_fade = smoothstep(0.95, 0.58, r)
+    rgb = np.clip(rgb * edge_fade[..., None], 0.0, 1.0)
+    alpha_f = np.clip(np.max(rgb, axis=-1) * 1.25 * edge_fade, 0.0, 1.0)
 
-    # Authentic IterationT / Gargantua Thermal-Relativistic Palette:
-    #   blazing white-gold -> radiant solar gold -> fiery amber-orange -> crimson-rose -> subtle cosmic indigo edge!
-    radial_t = np.clip((disk_r - eh_r * 0.88) / (eh_r * 2.10), 0.0, 1.0)
-    c_white = np.array([1.00, 0.98, 0.90], dtype=np.float32)
-    c_gold = np.array([1.00, 0.80, 0.36], dtype=np.float32)
-    c_amber = np.array([1.00, 0.44, 0.12], dtype=np.float32)
-    c_crimson = np.array([0.82, 0.20, 0.28], dtype=np.float32)
-    c_violet = np.array([0.42, 0.34, 0.96], dtype=np.float32)
-
-    t1 = smoothstep(0.00, 0.28, radial_t)[..., None]
-    t2 = smoothstep(0.24, 0.58, radial_t)[..., None]
-    t3 = smoothstep(0.54, 0.82, radial_t)[..., None]
-    t4 = smoothstep(0.76, 0.98, radial_t)[..., None]
-    disk_col = c_white * (1.0 - t1) + c_gold * t1
-    disk_col = disk_col * (1.0 - t2) + c_amber * t2
-    disk_col = disk_col * (1.0 - t3) + c_crimson * t3
-    disk_col = disk_col * (1.0 - t4) + c_violet * t4
-    # Doppler blue-white heat shift on approaching left side!
-    blue_shift = np.clip(doppler_x, 0.0, 1.0)[..., None] * 0.28
-    disk_col = disk_col * (1.0 - blue_shift) + np.array([0.92, 0.97, 1.00], dtype=np.float32) * blue_shift
-
-    arch_t = np.clip((lens_r - eh_r * 1.02) / (eh_r * 0.95), 0.0, 1.0)[..., None]
-    arch_col = c_white * (1.0 - smoothstep(0.0, 0.35, arch_t)) + c_gold * smoothstep(0.0, 0.35, arch_t)
-    arch_col = arch_col * (1.0 - smoothstep(0.32, 0.85, arch_t)) + c_amber * smoothstep(0.32, 0.85, arch_t)
-
-    # Composite with strict physical depth order:
-    #   Back corona + lensed arches + back disk -> JET-BLACK EVENT HORIZON -> front bridge + blazing photon ring!
-    disk_front = smoothstep(-0.03, 0.11, yr)
-    rgb = np.zeros((size, size, 3), dtype=np.float32)
-    rgb += corona[..., None] * np.array([0.82, 0.44, 0.26], dtype=np.float32) * 0.48
-    rgb += corona[..., None] * np.array([0.32, 0.24, 0.78], dtype=np.float32) * 0.24 * swirl_m[..., None]
-    rgb += lensed_arch[..., None] * arch_col * 1.56
-    rgb += (disk_power * (1.0 - disk_front))[..., None] * disk_col * 0.92
-
-    # Crisp pure jet-black event horizon shadow (only crossed by the glowing front equatorial plasma bridge!)
-    bridge_occ = np.clip(equator_bridge * 1.45, 0.0, 1.0)
-    shadow_occl = shadow * (1.0 - 0.88 * bridge_occ)
-    rgb *= (1.0 - shadow_occl[..., None])
-
-    # Add front accretion disk, incandescent front bridge, razor photon ring & subtle IMAX flare!
-    front_outer = disk_power * disk_front * (1.0 - shadow * 0.94)
-    rgb += front_outer[..., None] * disk_col * 1.08
-    rgb += equator_bridge[..., None] * (c_white * 0.64 + c_gold * 0.36) * 1.48
-    rgb += photon_ring[..., None] * np.array([1.00, 0.98, 0.88], dtype=np.float32) * 1.92
-    rgb += photon_halo[..., None] * np.array([1.00, 0.78, 0.38], dtype=np.float32) * 0.88
-    rgb += anamorphic[..., None] * np.array([1.00, 0.86, 0.56], dtype=np.float32) * 0.95
-
-    # Smooth circular outer vignette -> STRICT RGB=(0,0,0), A=0 on borders (zero square box!)
-    edge_fade = smoothstep(0.96, 0.66, r_raw)
-    rgb *= edge_fade[..., None]
-
-    # Filmic highlight compression so incandescent white-gold core glows brightly without ugly clipping!
-    rgb_tm = 1.0 - np.exp(-rgb * 1.18)
-    rgb_u8 = _u8_rgb(rgb_tm)
-
-    lum = np.max(rgb_tm, axis=-1)
-    # Alpha = 1 inside jet-black event horizon AND luminous accretion disk, smoothly 0 at outer border!
-    alpha_f = np.clip(np.maximum(shadow * 1.0, np.clip(lum * 1.85, 0.0, 1.0)) * edge_fade, 0.0, 1.0)
+    rgb_u8 = _u8_rgb(rgb)
     alpha_u8 = np.clip(np.rint(alpha_f * 255.0), 0, 255).astype(np.uint8)
-    # Force exact 0 on outermost 4px frame for guaranteed clean UV clamping
-    rgb_u8[:4, :] = 0
-    rgb_u8[-4:, :] = 0
-    rgb_u8[:, :4] = 0
-    rgb_u8[:, -4:] = 0
-    alpha_u8[:4, :] = 0
-    alpha_u8[-4:, :] = 0
-    alpha_u8[:, :4] = 0
-    alpha_u8[:, -4:] = 0
+    rgb_u8[alpha_u8 == 0] = 0
+    for sl in (slice(0, 6), slice(-6, None)):
+        rgb_u8[sl, :] = 0
+        rgb_u8[:, sl] = 0
+        alpha_u8[sl, :] = 0
+        alpha_u8[:, sl] = 0
 
     return Image.fromarray(np.concatenate([rgb_u8, alpha_u8[..., None]], axis=-1), mode="RGBA")
 
 
 def generate_iterationt_end_sky_seamless_1024(size: int = 1024, seed: int = 4188) -> Image.Image:
     """
-    1024x1024 RGB ALWAYS-VISIBLE Giant Bright IterationT Gargantua Black Hole + Ringed Saturn Exoplanet
-    for `textures/environment/end_sky.png` (v4.4)!
-      - Root-cause fix for v4.3: Putting the Black Hole ONLY in `end_flash.png` made it invisible 95%
-        of the time (only flashing ~2s every minute), and v4.3 `end_sky.png` mean ~25 crushed to black
-        under Vibrant Visuals' End sky multiplier (Mojang vanilla `end_sky.png` has mean ~135!).
-      - Now renders ONE MASSIVE, BLAZING-BRIGHT IterationT Gargantua Black Hole (tilted -16 deg,
-        jet-black circular event horizon shadow, incandescent white-gold Einstein photon ring, sweeping
-        lensed upper & lower Einstein arches, wide Doppler-beamed relativistic accretion disk & crisp
-        equatorial front plasma bridge) + iconic IterationT ringed Saturn exoplanet + luminous Milky Way
-        nebula & sparkling stars directly into `end_sky.png`!
-      - Smoothly fades the outermost 48px border to an EXACT uniform seam-free deep-cosmic color
-        `[26, 20, 56]` with ZERO stars within 24px of any edge — 100% eliminating white cube-edge seams!
+    1024x1024 RGB 100% PERIODIC, ZERO-GRID, VELVETY DEEP-SPACE STARFIELD for `textures/environment/end_sky.png` (v4.5)!
+      - Empirical finding from live Android Bedrock 26.x Vibrant Visuals screenshots:
+        Mojang ALWAYS tiles `end_sky.png` 16x16 per skybox cube face AND multiplies it by a deep
+        cobalt-blue sky shader tint. Putting ANY black hole, planet, or bright localized blob in
+        `end_sky.png` creates hundreds of repeating tiny blue tiles across the End ceiling!
+      - Solution: `end_sky.png` is now a 100% toroidal-periodic velvety dark cosmic backdrop
+        (mean luminance ~15-24, ultra-low dust amplitude <= 7 RGB units -> ZERO visible tile borders
+        or grid pattern even under 16x16 tiling!) sprinkled with 1,500 crisp multi-temperature
+        pinpoint distant stars (wrapped toroidally mod 1024!).
+      - This creates an infinite, natural dark-indigo outer-space starfield that gives MAXIMUM
+        cinematic contrast for our ONE SINGLE GIANT, FULL-COLOR, ANIMATED IterationT Black Hole
+        & Orbiting Ringed Saturn rendered by `end_blackhole_v45.py`!
     """
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    u = (xx / (size - 1) - 0.5) * 2.0
-    v = (yy / (size - 1) - 0.5) * 2.0
+    # 1. Strictly periodic (tileable) ultra-smooth velvety cosmic void (ZERO large repeating blobs!)
+    neb_fine = normalize01(fbm((size, size), period=4, octaves=4, seed=seed))
+    neb_micro = normalize01(fbm((size, size), period=8, octaves=3, seed=seed + 19))
 
-    # 1. Luminous IterationT Deep-Space Milky Way Nebula Backdrop (calibrated bright for VV End multiplier!)
-    neb_w = domain_warp_fbm((size, size), period=2, octaves=5, warp_amp=0.28, seed=seed)
-    neb_c = normalize01(fbm((size, size), period=3, octaves=5, seed=seed + 13))
-    neb_g = normalize01(fbm((size, size), period=4, octaves=4, seed=seed + 29))
-    dust = normalize01(fbm((size, size), period=8, octaves=4, seed=seed + 47))
-
-    # Diagonal Milky Way galactic band sweeping cleanly behind the Black Hole
-    mw_dist = np.abs(u * 0.52 + v * 0.85 + 0.08 + (neb_w - 0.5) * 0.34)
-    mw_band = np.exp(-((mw_dist / 0.44) ** 2))
-
-    border_col = np.array([0.102, 0.078, 0.220], dtype=np.float32)  # exact [26, 20, 56] seam-free edge!
+    # Very subtle deep indigo-obsidian base so 16x16 tiling has ZERO grid artifacts!
     rgb = np.zeros((size, size, 3), dtype=np.float32)
-    rgb[..., 0] = border_col[0] + 0.14 * neb_w + 0.18 * mw_band * neb_g
-    rgb[..., 1] = border_col[1] + 0.11 * neb_c + 0.15 * mw_band * neb_c
-    rgb[..., 2] = border_col[2] + 0.24 * neb_w + 0.28 * mw_band * (0.6 + 0.4 * neb_c)
+    rgb[..., 0] = 0.042 + 0.022 * neb_fine + 0.010 * neb_micro
+    rgb[..., 1] = 0.036 + 0.018 * neb_micro + 0.010 * neb_fine
+    rgb[..., 2] = 0.088 + 0.034 * neb_fine + 0.018 * neb_micro
 
-    # Rich luminous violet-sapphire-gold nebula clouds (stay vividly visible through VV End shader!)
-    sapphire = smoothstep(0.36, 0.84, neb_c) * (0.55 + 0.45 * dust) * (0.50 + 0.50 * mw_band)
-    orchid = smoothstep(0.38, 0.86, neb_w) * (0.55 + 0.45 * (1.0 - neb_c))
-    stardust_gold = smoothstep(0.50, 0.88, neb_g) * mw_band
-    rgb += sapphire[..., None] * np.array([0.18, 0.56, 0.98], dtype=np.float32) * 0.42
-    rgb += orchid[..., None] * np.array([0.66, 0.26, 0.86], dtype=np.float32) * 0.36
-    rgb += stardust_gold[..., None] * np.array([1.00, 0.78, 0.44], dtype=np.float32) * 0.32
-
-    # 2. Crisp Sparkling Multi-Colored Starfield (strictly kept >= 28px away from edges -> ZERO cube seam dots!)
+    # 2. Uniformly distributed, toroidally wrapped crisp pinpoint starfield (1,500 distant stars!)
     rng = np.random.default_rng(seed + 91)
     star_palette = [
-        (1.00, 0.99, 0.95),
-        (0.72, 0.90, 1.00),
-        (1.00, 0.88, 0.58),
-        (1.00, 0.78, 0.94),
-        (0.70, 1.00, 0.96),
+        (1.00, 0.98, 0.94),  # crisp diamond-white
+        (0.76, 0.92, 1.00),  # cool sapphire-white
+        (1.00, 0.86, 0.56),  # warm golden star
+        (0.92, 0.74, 1.00),  # soft cosmic lavender
+        (0.68, 0.98, 0.96),  # pale aquamarine
     ]
-    margin = max(28, int(size * 0.03))
-    xs = rng.integers(margin, size - margin, 2600)
-    ys = rng.integers(margin, size - margin, 2600)
-    bs = rng.uniform(0.45, 1.55, 2600) ** 1.1
-    for x, y, b in zip(xs, ys, bs):
-        sc = star_palette[int(rng.integers(0, len(star_palette)))]
-        rgb[y, x, 0] += b * sc[0]
-        rgb[y, x, 1] += b * sc[1]
-        rgb[y, x, 2] += b * sc[2]
-    for _ in range(70):
-        cx = int(rng.integers(margin + 14, size - margin - 14))
-        cy = int(rng.integers(margin + 14, size - margin - 14))
-        sc = np.array(star_palette[int(rng.integers(0, len(star_palette)))], dtype=np.float32)
-        rad_s = int(rng.integers(5, 12))
-        for d in range(-rad_s, rad_s + 1):
-            w = math.exp(-abs(d) / (rad_s * 0.34))
-            rgb[cy, cx + d] += sc * (1.15 * w)
-            rgb[cy + d, cx] += sc * (1.15 * w)
-        for dy in range(-2, 3):
-            for dx in range(-2, 3):
-                w = math.exp(-(dx * dx + dy * dy) / 2.2)
-                rgb[cy + dy, cx + dx] += sc * (1.25 * w)
+    # Use stratified jittered grid (38x38 = 1,444 cells) so stars look naturally uniform without clumping!
+    grid_n = 38
+    cell = size / float(grid_n)
+    for gy in range(grid_n):
+        for gx in range(grid_n):
+            if rng.random() > 0.78:
+                continue
+            sx = int((gx + rng.uniform(0.12, 0.88)) * cell) % size
+            sy = int((gy + rng.uniform(0.12, 0.88)) * cell) % size
+            sc = np.array(star_palette[int(rng.integers(0, len(star_palette)))], dtype=np.float32)
+            # Power-law astronomical magnitude distribution: mostly delicate pinpoint stars, few bright gems
+            mag = float(rng.random()) ** 2.6
+            bright = 0.16 + 0.78 * mag
+            rad_s = 1 if mag < 0.72 else 2
+            sigma2 = 0.55 if rad_s == 1 else 1.25
+            for dy in range(-rad_s, rad_s + 1):
+                py = (sy + dy) % size
+                for dx in range(-rad_s, rad_s + 1):
+                    px = (sx + dx) % size
+                    w = math.exp(-(dx * dx + dy * dy) / sigma2)
+                    rgb[py, px] += sc * (bright * w)
 
-    # 3. Iconic IterationT Ringed Saturn Exoplanet nestled in upper-right cosmic glow!
-    px_c, py_c = 0.56, -0.50
-    pu = u - px_c
-    pv = v - py_c
-    p_tilt = math.radians(24.0)
-    pc, ps = math.cos(p_tilt), math.sin(p_tilt)
-    pxr = pu * pc - pv * ps
-    pyr = pu * ps + pv * pc
-    pr_body = np.sqrt(pu * pu + pv * pv)
-    pr_rad = 0.082
-    # Planet sphere lit from the Black Hole toward lower-left!
-    in_planet = smoothstep(pr_rad + 0.004, pr_rad - 0.004, pr_body)
-    pnx = np.clip(pu / pr_rad, -1.0, 1.0)
-    pny = np.clip(pv / pr_rad, -1.0, 1.0)
-    pnz = np.sqrt(np.maximum(0.0, 1.0 - pnx * pnx - pny * pny))
-    p_lit = smoothstep(-0.18, 0.72, pnx * (-0.72) + pny * 0.52 + pnz * 0.45)
-    bands = 0.85 + 0.15 * np.sin(pyr * 95.0 + neb_c * 3.0)
-    p_col = (
-        np.array([0.88, 0.74, 0.56], dtype=np.float32) * (0.14 + 0.92 * p_lit[..., None]) * bands[..., None]
-        + np.array([0.45, 0.58, 0.96], dtype=np.float32) * ((1.0 - pnz) ** 2.4 * 0.65)[..., None]
-    )
-    # Tilted translucent icy-gold Saturn rings (back behind sphere, front crossing in front!)
-    ring_r = np.sqrt((pxr * 0.46) ** 2 + (pyr * 2.15) ** 2)
-    ring_env = smoothstep(0.062, 0.072, ring_r) * smoothstep(0.145, 0.128, ring_r)
-    ring_gap = 1.0 - 0.65 * np.exp(-(((ring_r - 0.104) / 0.0045) ** 2))
-    ring_alpha = ring_env * ring_gap * (0.68 + 0.24 * np.sin(ring_r * 260.0))
-    ring_col = np.array([0.96, 0.86, 0.68], dtype=np.float32) * (0.55 + 0.45 * smoothstep(-0.18, 0.14, -pu))[..., None]
-    ring_back = ring_alpha * (1.0 - smoothstep(-0.005, 0.015, pyr))
-    ring_front = ring_alpha * smoothstep(-0.005, 0.015, pyr)
-    rgb = rgb * (1.0 - ring_back[..., None] * 0.80) + ring_col * (ring_back[..., None] * 0.95)
-    rgb = rgb * (1.0 - in_planet[..., None]) + p_col * in_planet[..., None]
-    rgb = rgb * (1.0 - ring_front[..., None] * 0.82) + ring_col * (ring_front[..., None] * 1.05)
-
-    # 4. MASSIVE, BLAZING-BRIGHT IterationT / GARGANTUA BLACK HOLE (ALWAYS VISIBLE IN THE END SKY!)
-    bh_u = u + 0.02
-    bh_v = v + 0.06  # centered cleanly above horizon on skybox face!
-    rad = math.radians(-16.0)
-    ca, sa = math.cos(rad), math.sin(rad)
-    xr = bh_u * ca - bh_v * sa
-    yr = bh_u * sa + bh_v * ca
-    r = np.sqrt(xr * xr + yr * yr + 1e-6)
-    ang = np.arctan2(yr, xr)
-
-    swirl_l = normalize01(domain_warp_fbm((size, size), period=6, octaves=5, warp_amp=0.28, seed=seed + 201))
-    swirl_m = normalize01(fbm((size, size), period=14, octaves=5, seed=seed + 217))
-    swirl_f = normalize01(fbm((size, size), period=32, octaves=4, seed=seed + 237))
-
-    # Commanding Event Horizon & blazing photon ring
-    eh_r = 0.185
-    shadow = smoothstep(eh_r * 1.035, eh_r * 0.945, r)
-
-    photon_ring = np.exp(-((r - eh_r * 1.045) / (eh_r * 0.058)) ** 2) * (1.55 + 0.35 * np.cos(ang + 0.4))
-    photon_halo = np.exp(-((r - eh_r * 1.16) / (eh_r * 0.22)) ** 2) * (0.95 + 0.24 * swirl_m)
-
-    # Sweeping gravitationally lensed upper & lower Einstein arches!
-    arch_scale_y = np.where(yr < 0.0, 0.94, 1.06)
-    lens_r = np.sqrt((xr * 0.92) ** 2 + (yr * arch_scale_y) ** 2 + 1e-6)
-    arch_vert = smoothstep(0.02, 0.40, np.abs(yr) / (r + 1e-4))
-    arch_outer = np.exp(-((lens_r - eh_r * 1.48) / (eh_r * 0.46)) ** 2) * (0.45 + 0.55 * arch_vert)
-    arch_inner = np.exp(-((lens_r - eh_r * 1.18) / (eh_r * 0.17)) ** 2) * (0.62 + 0.38 * arch_vert)
-    ring_waves = 0.74 + 0.26 * np.sin((lens_r / eh_r) * 14.0 + swirl_l * 5.2 + swirl_f * 2.2)
-    lensed_arch = (arch_outer * 1.25 + arch_inner * 1.10) * ring_waves * smoothstep(eh_r * 0.97, eh_r * 1.12, r)
-
-    # Wide tilted Keplerian accretion disk with authentic Relativistic Doppler Beaming!
-    disk_r = np.sqrt((xr * 0.36) ** 2 + (yr * 3.85) ** 2 + 1e-6)
-    disk_env = smoothstep(eh_r * 0.72, eh_r * 1.12, disk_r) * np.exp(-((np.abs(disk_r - eh_r * 1.26) / (eh_r * 1.38)) ** 1.45))
-    spiral_ph = (disk_r / eh_r) * 14.0 - ang * 2.0 + swirl_l * 4.2 + swirl_m * 2.2 + swirl_f * 1.4
-    filaments = 0.60 + 0.40 * (0.5 + 0.5 * np.sin(spiral_ph)) * (0.60 + 0.40 * swirl_f)
-    doppler_x = np.clip(-xr / (r + 0.12), -1.0, 1.0)
-    doppler_boost = 0.90 + 0.52 * doppler_x
-    disk_power = disk_env * filaments * doppler_boost * 2.25
-
-    # Crisp equatorial front plasma bridge crossing directly IN FRONT of the jet-black shadow!
-    eq_y = (yr - eh_r * 0.03) / (eh_r * 0.125)
-    eq_x = np.abs(xr) / (eh_r * 3.45)
-    eq_core = np.exp(-(eq_y ** 2)) * np.exp(-(eq_x ** 2.05)) * (0.78 + 0.22 * swirl_m)
-    eq_fil = 0.76 + 0.24 * np.sin(xr * 26.0 + swirl_l * 5.0 + swirl_f * 2.5)
-    equator_bridge = eq_core * eq_fil * doppler_boost
-
-    anamorphic = np.exp(-((yr / (eh_r * 0.056)) ** 2)) * np.exp(-((np.abs(xr) / 0.78) ** 1.5)) * 0.78
-    corona = np.exp(-((r / (eh_r * 3.35)) ** 1.60)) * (0.70 + 0.30 * swirl_l)
-
-    radial_t = np.clip((disk_r - eh_r * 0.88) / (eh_r * 2.10), 0.0, 1.0)
-    c_white = np.array([1.00, 0.99, 0.93], dtype=np.float32)
-    c_gold = np.array([1.00, 0.82, 0.38], dtype=np.float32)
-    c_amber = np.array([1.00, 0.48, 0.14], dtype=np.float32)
-    c_crimson = np.array([0.88, 0.24, 0.34], dtype=np.float32)
-    c_violet = np.array([0.50, 0.42, 1.00], dtype=np.float32)
-
-    t1 = smoothstep(0.00, 0.28, radial_t)[..., None]
-    t2 = smoothstep(0.24, 0.58, radial_t)[..., None]
-    t3 = smoothstep(0.54, 0.82, radial_t)[..., None]
-    t4 = smoothstep(0.76, 0.98, radial_t)[..., None]
-    disk_col = c_white * (1.0 - t1) + c_gold * t1
-    disk_col = disk_col * (1.0 - t2) + c_amber * t2
-    disk_col = disk_col * (1.0 - t3) + c_crimson * t3
-    disk_col = disk_col * (1.0 - t4) + c_violet * t4
-    blue_shift = np.clip(doppler_x, 0.0, 1.0)[..., None] * 0.32
-    disk_col = disk_col * (1.0 - blue_shift) + np.array([0.92, 0.97, 1.00], dtype=np.float32) * blue_shift
-
-    arch_t = np.clip((lens_r - eh_r * 1.02) / (eh_r * 0.95), 0.0, 1.0)[..., None]
-    arch_col = c_white * (1.0 - smoothstep(0.0, 0.35, arch_t)) + c_gold * smoothstep(0.0, 0.35, arch_t)
-    arch_col = arch_col * (1.0 - smoothstep(0.32, 0.85, arch_t)) + c_amber * smoothstep(0.32, 0.85, arch_t)
-
-    # Composite Black Hole in strict optical depth order over the Milky Way starfield!
-    disk_front = smoothstep(-0.03, 0.11, yr)
-    rgb += corona[..., None] * np.array([0.92, 0.52, 0.30], dtype=np.float32) * 0.56
-    rgb += corona[..., None] * np.array([0.42, 0.30, 0.92], dtype=np.float32) * 0.32 * swirl_m[..., None]
-    rgb += lensed_arch[..., None] * arch_col * 1.95
-    rgb += (disk_power * (1.0 - disk_front))[..., None] * disk_col * 1.15
-
-    # Pure jet-black Event Horizon shadow carving right through stars & back disk!
-    bridge_occ = np.clip(equator_bridge * 1.45, 0.0, 1.0)
-    shadow_occl = shadow * (1.0 - 0.88 * bridge_occ)
-    rgb *= (1.0 - shadow_occl[..., None])
-
-    # Front accretion disk, blazing equatorial bridge, razor photon ring & IMAX lens flare!
-    front_outer = disk_power * disk_front * (1.0 - shadow * 0.94)
-    rgb += front_outer[..., None] * disk_col * 1.32
-    rgb += equator_bridge[..., None] * (c_white * 0.66 + c_gold * 0.34) * 1.85
-    rgb += photon_ring[..., None] * np.array([1.00, 0.99, 0.92], dtype=np.float32) * 2.40
-    rgb += photon_halo[..., None] * np.array([1.00, 0.80, 0.40], dtype=np.float32) * 1.05
-    rgb += anamorphic[..., None] * np.array([1.00, 0.88, 0.60], dtype=np.float32) * 1.10
-
-    # Filmic HDR tone curve preserving blazing white-gold ring + crisp pure-black event horizon!
-    rgb_tm = 1.0 - np.exp(-rgb * 1.16)
-
-    # 5. WIDE ORGANIC SEAM-FREE CUBE-FACE BLEND: softly taper outer nebula over 28% radius into exact
-    #    deep cosmic indigo [24, 18, 52] so ALL 6 skybox cube edges join seamlessly with ZERO rectangular frame!
-    edge_norm = np.maximum(np.abs(u), np.abs(v))  # 0 at center, 1 at border
-    rad_fade = smoothstep(0.99, 0.56, edge_norm)[..., None]
-    edge_d = np.minimum(np.minimum(xx, (size - 1) - xx), np.minimum(yy, (size - 1) - yy))
-    strict_rim = smoothstep(2.0, 22.0, edge_d)[..., None]
-    # Keep Black Hole & Saturn 100% blazing while gently tapering outer nebula glow into seam-free deep space!
-    bh_keep = np.clip(smoothstep(0.86, 0.45, np.sqrt(bh_u * bh_u + bh_v * bh_v)), 0.0, 1.0)[..., None]
-    keep_w = np.clip(np.maximum(rad_fade, bh_keep * 0.92) * strict_rim, 0.0, 1.0)
-    rgb_final = border_col[None, None, :] * (1.0 - keep_w) + rgb_tm * keep_w
-
-    return Image.fromarray(_u8_rgb(np.clip(rgb_final, 0.0, 1.0)), mode="RGB")
+    return Image.fromarray(_u8_rgb(np.clip(rgb, 0.0, 1.0)), mode="RGB")
 
 
 # ---------------------------------------------------------------------------
@@ -2189,11 +1928,11 @@ def install_dimensions_v41_overhaul(stage_root: Path) -> Dict[str, int]:
                 },
                 "volumetric": {
                     "density": {
-                        "air": {"max_density": 0.026, "uniform": True},
+                        "air": {"max_density": 0.006, "uniform": True},
                         "water": {"max_density": 0.020, "uniform": True},
                     },
                     "media_coefficients": {
-                        "air": {"scattering": [0.42, 0.30, 0.78], "absorption": [0.002, 0.002, 0.002]},
+                        "air": {"scattering": [0.28, 0.22, 0.52], "absorption": [0.001, 0.001, 0.001]},
                         "water": {"scattering": [0.014, 0.044, 0.068], "absorption": [0.004, 0.002, 0.001]},
                     },
                     "henyey_greenstein_g": {

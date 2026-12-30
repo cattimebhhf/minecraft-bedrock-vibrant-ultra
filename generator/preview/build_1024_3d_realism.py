@@ -41,6 +41,7 @@ from generator.preview.atmosphere_water_overhaul_v39 import install_v39_atmosphe
 from generator.preview.botanical_leaves_v36 import install_botanical_leaves_v36
 from generator.preview.dimensions_nether_end_v35 import install_nether_java_and_end_galaxy_v35
 from generator.preview.dimensions_v41_overhaul import install_dimensions_v41_overhaul
+from generator.preview.end_blackhole_v45 import install_end_blackhole_v45
 from generator.preview.falling_leaves_v43 import install_falling_leaves_all_biomes_v43
 from generator.preview.nether_end_overhaul_v38 import install_nether_end_overhaul_v38
 from generator.preview.new_biomes_pbr import install_new_2025_2026_biome_textures
@@ -61,9 +62,9 @@ PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.4 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "a0d93c7c-4cad-4efb-95ef-0a26b57e4219"
-REALISM_MODULE_UUID = "33ec4089-2d6c-4a5c-ad03-c5b2af1d970a"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.5 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "3fdf7071-a0e2-45d7-b18b-2c90f2b63be5"
+REALISM_MODULE_UUID = "d8c8a078-7eeb-45a8-82af-fda6de002e5d"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -1658,30 +1659,30 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v4.4 Zero-Purple Atlas Fix, Real-Life Trees, Wet PBR Puddles, Round Sun & Always-Visible IterationT Black Hole (<999 MB)
+    # 1. Manifest: v4.5 ONE Single Giant Colorful Animated IterationT Black Hole & Orbiting Saturn in The End (<999 MB)
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v4.4 (Zero-Purple, Real Trees, Wet Ground, Round Sun & Black Hole End)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v4.5 (Single Animated IterationT Black Hole End & Zero-Purple)",
             "description": (
-                "v4.4 Master Realism Edition (<999 MB): Eliminates purple-black textures on Android (log_oak, bedrock, "
-                "glowstone, lava_flow 128x2048 RGBA) via safe 16K/8K terrain atlas caps; real-life 3D furrowed tree "
-                "bark across all 10 wood species + lush anti-aliased 14-species 1024x leaves (zero white noise!); "
-                "visible PBR mirror-gloss wet ground puddles + overcast rain fog + direct horizontal raindrop ripples; "
-                "true 100% round sun & moon on Vibrant Visuals (premultiplied RGB=0 outside disc); ALWAYS-VISIBLE "
-                "giant bright IterationT Gargantua Black Hole + ringed Saturn in The End sky; PLUS 56-wave Phillips "
-                "ocean water, all-biome falling leaves, God Rays, Nether volcanic smoke & 5 tiers (64x–1024x)!"
+                "v4.5 Master Realism Edition (<999 MB): ONE SINGLE GIANT, FULL-COLOR, ANIMATED Java-IterationT "
+                "Gargantua Black Hole (16-frame swirling relativistic accretion disk + HDR bloom corona + rotating "
+                "colorful galaxy nebula + orbiting ringed Saturn exoplanet) rendered natively in The End sky via "
+                "Bedrock 1.21.130+ client biome triggers (ZERO repeating tiles, ZERO Behavior Pack, Achievements safe!) "
+                "over a seamless deep-space starfield; PLUS ALL v4.4 wins (Zero-Purple Android 16K/8K atlas, "
+                "real-life 3D furrowed trees, visible wet PBR puddles, 100% round sun & moon, 56-wave ocean, "
+                "all-biome falling leaves, God Rays, Nether volcanic smoke & 5 tiers 64x–1024x)!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [4, 4, 0],
-            "min_engine_version": [1, 21, 120],
+            "version": [4, 5, 0],
+            "min_engine_version": [1, 21, 130],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v4.4 Zero-Purple, Real Trees, Wet Ground, Round Sun & Black Hole End Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v4.5 Single Animated IterationT Black Hole End & Zero-Purple Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [4, 4, 0],
+                "version": [4, 5, 0],
             }
         ],
         "capabilities": ["pbr"],
@@ -2067,6 +2068,11 @@ def build_1024_3d_realism_pack() -> Path:
     v43_leaves_stats = install_falling_leaves_all_biomes_v43(STAGE_ROOT)
     print(f"[1024_3d] v4.3 All-Biome Falling Leaves installed: {v43_leaves_stats}", flush=True)
 
+    # 9g-v45. INSTALL v4.5 ONE SINGLE GIANT, COLORFUL, ANIMATED ITERATIONT BLACK HOLE + ORBITING SATURN IN THE END!
+    print("[1024_3d] Synthesizing v4.5 Single Giant Colorful Animated IterationT Black Hole (16-frame) + HDR Bloom + Orbiting Saturn...", flush=True)
+    v45_bh_stats = install_end_blackhole_v45(STAGE_ROOT)
+    print(f"[1024_3d] v4.5 Animated End Black Hole & Saturn installed: {v45_bh_stats}", flush=True)
+
     # 9g-bis. GENERATE BULLETPROOF DUAL-KEY biomes_client.json (default + ALL 90 biomes as both minecraft:<id> & <id>!)
     # Matches Mojang's exact remove_all_prior_fog=False on default so default NEVER wipes out per-biome fog!
     bc_biomes: Dict[str, dict] = {
@@ -2176,20 +2182,21 @@ def build_1024_3d_realism_pack() -> Path:
     sample_dir = PROJECT_ROOT / "previews" / "realism_1024_3d_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
     telemetry = {
-        "version": "4.4.0",
+        "version": "4.5.0",
         "root_1024_vram_mb": root_vram_mb,
         "android_1024_opt": opt_stats,
         "subpacks": subpack_stats,
         "leaves_v44": leaf_stats,
         "realistic_trees_v44": v44_trees_stats,
         "rtx_v40": rtx_v40_stats,
-        "dimensions_v44": v41_stats,
+        "dimensions_v45": v41_stats,
+        "end_blackhole_v45": v45_bh_stats,
         "rain_wet_puddles_v44": v42_stats,
         "falling_leaves_v43": v43_leaves_stats,
         "textures_list_count": len(tl_sorted),
     }
     (sample_dir / "v36_subpack_stats.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
-    (sample_dir / "v44_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
+    (sample_dir / "v45_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
     sky_pano_preview.save(sample_dir / "sky_day_sunset_panorama.png", format="PNG", compress_level=6)
     caustics_256.crop((0, 0, 256, 256)).save(sample_dir / "v34_water_caustics_f0.png", format="PNG")
     Image.fromarray(ws_norm[:256, :256], mode="RGB").save(sample_dir / "v32_water_still_normal_f0.png", format="PNG")
@@ -2218,8 +2225,13 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/blocks/tallgrass.png", "v35_tallgrass_strip.png"),
         ("textures/blocks/seagrass.png", "v35_seagrass_strip.png"),
         ("textures/environment/sun_vv.png", "v44_sun_vv_512.png"),
-        ("textures/environment/end_sky.png", "v44_end_sky_blackhole_1024.png"),
-        ("textures/environment/end_flash.png", "v41_end_flash_blackhole_1024.png"),
+        ("textures/environment/end_sky.png", "v45_end_sky_starfield_1024.png"),
+        ("textures/environment/end_flash.png", "v45_end_flash_pulse_1024.png"),
+        ("textures/particle/vu_end_bh_main.png", "v45_end_bh_main_strip.png"),
+        ("textures/particle/vu_end_bh_bloom.png", "v45_end_bh_bloom_strip.png"),
+        ("textures/particle/vu_end_bh_nebula.png", "v45_end_bh_nebula_1024.png"),
+        ("textures/particle/vu_end_bh_saturn.png", "v45_end_bh_saturn_strip.png"),
+        ("textures/particle/vu_end_bh_stardust.png", "v45_end_bh_stardust_256.png"),
         ("textures/blocks/lava_still.png", "v41_lava_still_strip.png"),
         ("textures/blocks/lava_flow.png", "v44_lava_flow_rgba_strip.png"),
         ("textures/blocks/endframe_top.png", "v41_endframe_top_512.png"),
@@ -2458,24 +2470,24 @@ def build_1024_3d_realism_pack() -> Path:
                 if strip_p.endswith("lava_flow.png"):
                     assert im_s.mode == "RGBA", f"lava_flow.png must be 32-bit RGBA matching Mojang! got {im_s.mode}"
 
-        # Verify v4.4 ALWAYS-VISIBLE Giant IterationT Black Hole End Sky (seam-free borders!), End Portal/Eye & Volcanic Smoke Nether!
+        # Verify v4.5 Periodic Zero-Grid Deep-Space Starfield `end_sky.png` (NO repeating black holes!) & Cosmic Pulse `end_flash.png`!
         with z.open("textures/environment/end_sky.png") as f:
             es_im = Image.open(f).convert("RGB")
             assert es_im.size == (1024, 1024), "end_sky must be 1024x1024!"
             es_arr = np.asarray(es_im, dtype=np.float32)
             es_lum = float(es_arr.mean())
-            assert 58.0 <= es_lum <= 135.0, f"v4.4 end_sky with Black Hole luminance out of sweet spot! mean_lum={es_lum:.1f}"
-            assert float(es_arr.max()) >= 245.0, "end_sky must contain blazing white-gold Black Hole photon ring!"
-            # Seam-free cube border check (all 4 borders match uniformly -> zero white cube seam lines!)
-            edge_vals = np.concatenate([es_arr[0, :], es_arr[-1, :], es_arr[:, 0], es_arr[:, -1]], axis=0)
-            assert float(edge_vals.max() - edge_vals.min()) <= 42.0 and float(es_arr[0, :].max(axis=0).max() - es_arr[0, :].min(axis=0).min()) <= 42.0
-            assert float(es_arr[0, :, 0].max() - es_arr[0, :, 0].min()) <= 4.0, "end_sky top edge must be uniform seam-free!"
+            assert 10.0 <= es_lum <= 34.0, f"v4.5 deep-space starfield end_sky mean_lum out of range! mean_lum={es_lum:.1f}"
+            assert float(es_arr.max()) >= 180.0, "end_sky must contain crisp sparkling pinpoint stars!"
+            # Verify toroidal seam-free periodicity (top/bottom & left/right rows match smoothly!)
+            tb_diff = float(np.abs(es_arr[0] - es_arr[-1]).mean())
+            lr_diff = float(np.abs(es_arr[:, 0] - es_arr[:, -1]).mean())
+            assert tb_diff <= 4.0 and lr_diff <= 4.0, f"end_sky must be toroidally seamless! tb={tb_diff:.2f}, lr={lr_diff:.2f}"
         with z.open("textures/environment/end_flash.png") as f:
             ef_im = Image.open(f).convert("RGBA")
-            assert ef_im.size == (1024, 1024), "v4.4 giant IterationT Black Hole end_flash must be 1024x1024!"
+            assert ef_im.size == (1024, 1024), "v4.5 cosmic wave end_flash must be 1024x1024!"
             ef_arr = np.asarray(ef_im)
             assert int(ef_arr[0, 0, 3]) == 0 and int(ef_arr[0, 0, :3].max()) == 0, "end_flash corners must be RGB=0, A=0!"
-            assert int(ef_arr[..., 3].max()) == 255 and int(ef_arr[512, 512, 3]) == 255, "end_flash center event horizon must be opaque!"
+            assert int(ef_arr[512, 512, :3].max()) >= 120, "end_flash center cosmic pulse must be luminous (no duplicate black hole)!"
         with z.open("textures/environment/end_portal_colors.png") as f:
             assert Image.open(f).size == (4, 4), "end_portal_colors must be 4x4 (16 parallax depth layers)!"
         with z.open("textures/entity/end_portal.png") as f:
@@ -2793,10 +2805,71 @@ def build_1024_3d_realism_pack() -> Path:
             "rain_splash.json", "rain_wet_puddle.json",
             "biome_tinted_leaves_particle.json", "cherry_leaves_particle.json", "pale_oak_leaves_particle.json",
             "red_poplar_leaves_particle.json", "orange_poplar_leaves_particle.json", "yellow_poplar_leaves_particle.json",
+            "vu_end_bh_nebula.json", "vu_end_bh_main.json", "vu_end_bh_bloom.json",
+            "vu_end_bh_saturn.json", "vu_end_bh_stardust.json",
         )
         for sp_name in ("smooth_64x", "hd_128x", "ultra_256x", "pro_512x", "realism_1024_3d"):
             for pf in req_particles:
                 assert f"subpacks/{sp_name}/particles/{pf}" in names, f"Missing particles/{pf} in {sp_name}!"
+
+        # Verify v4.5 ONE SINGLE GIANT COLORFUL ANIMATED ITERATIONT BLACK HOLE + ORBITING SATURN IN THE END!
+        assert "entity/player.entity.json" in names, "Missing entity/player.entity.json!"
+        assert "animation_controllers/vu_end_blackhole.animation_controllers.json" in names, "Missing End Black Hole AC!"
+        pl_j = json.loads(z.read("entity/player.entity.json"))
+        assert pl_j["format_version"] == "1.21.130", f"player.entity.json must be 1.21.130+, got {pl_j['format_version']}"
+        pl_desc = pl_j["minecraft:client_entity"]["description"]
+        assert pl_desc["identifier"] == "minecraft:player"
+        assert pl_desc["textures"]["default"] == "textures/entity/steve" and pl_desc["geometry"]["default"] == "geometry.humanoid.custom"
+        assert pl_desc["scripts"]["should_update_effects_offscreen"] == "1.0"
+        assert any("query.entity_biome_has_any_tags('the_end')" in s and "query.is_local_player" in s for s in pl_desc["scripts"]["pre_animation"])
+        assert "vu_end_blackhole_ctrl" in pl_desc["scripts"]["animate"]
+        for eff_k in ("vu_end_bh_nebula", "vu_end_bh_main", "vu_end_bh_bloom", "vu_end_bh_saturn", "vu_end_bh_stardust"):
+            assert eff_k in pl_desc["particle_effects"], f"Missing particle_effect {eff_k} on player!"
+        ac_j = json.loads(z.read("animation_controllers/vu_end_blackhole.animation_controllers.json"))
+        assert ac_j["format_version"] == "1.10.0"
+        ac_st = ac_j["animation_controllers"]["controller.animation.vu.end_blackhole"]["states"]
+        assert len(ac_st["active"]["particle_effects"]) == 5
+
+        for p_fn, exp_mat, exp_maxp in [
+            ("vu_end_bh_nebula.json", "particles_add", 1),
+            ("vu_end_bh_main.json", "particles_blend", 1),
+            ("vu_end_bh_bloom.json", "particles_add", 1),
+            ("vu_end_bh_saturn.json", "particles_blend", 1),
+            ("vu_end_bh_stardust.json", "particles_add", 30),
+        ]:
+            pj = json.loads(z.read(f"particles/{p_fn}"))["particle_effect"]
+            assert pj["description"]["basic_render_parameters"]["material"] == exp_mat
+            comps = pj["components"]
+            assert comps["minecraft:emitter_local_space"]["position"] is True
+            assert comps["minecraft:emitter_local_space"]["rotation"] is False
+            assert comps["minecraft:emitter_rate_steady"]["max_particles"] == exp_maxp
+            assert "minecraft:particle_appearance_lighting" not in comps, f"{p_fn} must stay unlit self-luminous!"
+
+        for bh_tex, exp_wh in [
+            ("textures/particle/vu_end_bh_main.png", (512, 8192)),
+            ("textures/particle/vu_end_bh_bloom.png", (512, 8192)),
+            ("textures/particle/vu_end_bh_nebula.png", (1024, 1024)),
+            ("textures/particle/vu_end_bh_saturn.png", (512, 4096)),
+            ("textures/particle/vu_end_bh_stardust.png", (256, 256)),
+        ]:
+            assert bh_tex[:-4] in tlist, f"{bh_tex[:-4]} missing from textures_list.json!"
+            with z.open(bh_tex) as f:
+                bim = Image.open(f)
+                assert bim.mode == "RGBA" and bim.size == exp_wh, f"{bh_tex} expected RGBA {exp_wh}, got {bim.mode} {bim.size}"
+                barr = np.asarray(bim)
+                assert int(barr[0, 0, 3]) == 0 and int(barr[0, 0, :3].max()) == 0, f"{bh_tex} corner must be RGB=0, A=0!"
+                if bh_tex.endswith("vu_end_bh_main.png"):
+                    f0 = barr[0:512, :, :]
+                    f8 = barr[8 * 512:9 * 512, :, :]
+                    # Pitch-black opaque event horizon shadow slightly off front equatorial bridge (y=220, x=256)
+                    assert int(f0[218, 256, 3]) == 255 and int(f0[218, 256, :3].max()) <= 18, (
+                        f"Black hole shadow must be opaque jet-black! got {f0[218, 256]}"
+                    )
+                    # Rich multi-color spectrum (strong warm red/gold AND cool cyan/violet pixels!)
+                    assert int(f0[..., 0].max()) >= 245 and int(f0[..., 1].max()) >= 225 and int(f0[..., 2].max()) >= 220
+                    # Real frame-to-frame Keplerian plasma animation between frame 0 and frame 8!
+                    anim_delta = float(np.abs(f0[..., :3].astype(np.float32) - f8[..., :3].astype(np.float32)).mean())
+                    assert anim_delta >= 2.0, f"Black hole frames 0 vs 8 must visibly animate! delta={anim_delta:.2f}"
 
         # Verify v4.4 REAL VISIBLE WET PBR PUDDLES on ground & rain-sheen on real-life trees!
         oak_m = _load_block_mers("leaves_oak")
