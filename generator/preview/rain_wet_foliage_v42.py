@@ -424,13 +424,117 @@ def generate_rain_splash_crown_strip_v42(frame_w: int = 128, n_frames: int = 4) 
     return Image.fromarray(strip, mode="RGBA")
 
 
+def generate_rain_wet_gloss_pbr_v43(size: int = 256) -> Tuple[Image.Image, Image.Image]:
+    """
+    Generate the 256x256 RGBA `textures/particle/rain_wet_gloss.png` + pure mirror-gloss liquid PBR
+    `rain_wet_gloss_mers.png` (R=2..4!) for the dynamic 5-minute post-rain glossy sheen film
+    laid flat (`emitter_transform_xz`) on sky-exposed ground & exposed tree canopies!
+      - ZERO cloudy/milky fog look! Combines:
+          (a) Subtle deep-wet darkening glaze (`RGB ~ [18, 28, 36]`) that enriches wet stone/foliage color
+          (b) Crisp, razor-organic mirror-sky specular reflection bands & glossy liquid meniscus rim
+          (c) Delicate glistening crystal rainwater droplet glints catching overcast/sunlight!
+      - Companion PBR MERS (`R=2..4`, `M=0`, `E=0`, `SSS=48`) lets Vibrant Visuals render authentic
+        real-time wet sky/sun/cloud reflections right on the wet sheen until it dries out at 5 minutes!
+    """
+    u = (np.arange(size, dtype=np.float32) + 0.5) / size * 2.0 - 1.0
+    uu, vv = np.meshgrid(u, u)
+    rr = np.sqrt(uu * uu + vv * vv)
+    ang = np.arctan2(vv, uu)
+
+    # Multi-scale organic irregular liquid puddle / wet-film silhouette (zero geometric circles!)
+    n_org = _periodic_fbm(size, size, 3, 3, 4, seed=43901) - 0.5
+    n_fine = _periodic_fbm(size, size, 7, 7, 3, seed=43955) - 0.5
+    wobble = (
+        1.0
+        + 0.16 * np.sin(ang * 3.0 + 0.4)
+        + 0.10 * np.cos(ang * 5.0 - 1.2)
+        + 0.06 * np.sin(ang * 7.0 + 2.1)
+        + 0.28 * n_org
+    )
+    r_eff = rr / np.maximum(wobble, 0.50)
+
+    edge_kill = np.clip((0.92 - rr) / 0.18, 0.0, 1.0) ** 1.7
+    # Crisp organic wet-pool edge (liquid meniscus holds a realistic soft-sharp wet boundary!)
+    pool_mask = np.clip((0.82 - r_eff) / 0.16, 0.0, 1.0)
+    pool_mask = pool_mask * pool_mask * (3.0 - 2.0 * pool_mask)
+
+    # 1. Crisp glossy sky-reflection sheen ribbons (sharp specular bands, NOT uniform cloudy gray!)
+    sky_grad = np.clip(0.55 - 0.45 * uu - 0.42 * vv, 0.0, 1.0)
+    ripple_field = sky_grad * 0.62 + (n_org + 0.5) * 0.26 + (n_fine + 0.5) * 0.12
+    spec_ribbon = np.clip((ripple_field - 0.50) / 0.34, 0.0, 1.0) ** 1.85
+    # Crisp bright liquid meniscus highlight rim along upper-left wet puddle edge!
+    meniscus_rim = np.exp(-(((r_eff - 0.72) / 0.055) ** 2.0)) * np.clip(0.45 - 0.55 * uu - 0.55 * vv, 0.0, 1.0)
+
+    # 2. Sparkling microscopic rainwater bead specular glints scattered inside the wet puddle!
+    rng = np.random.default_rng(43988)
+    sparkle = np.zeros((size, size), dtype=np.float32)
+    for _ in range(38):
+        sx = float(rng.uniform(-0.68, 0.68))
+        sy = float(rng.uniform(-0.68, 0.68))
+        sr = float(rng.uniform(0.016, 0.036))
+        sb = float(rng.uniform(0.45, 0.95))
+        d2 = ((uu - sx) / sr) ** 2.0 + ((vv - sy) / sr) ** 2.0
+        sparkle = np.maximum(sparkle, np.exp(-d2 * 1.4) * sb)
+    sparkle *= pool_mask
+
+    # 3. Compose: rich dark-wet glaze base (alpha ~0.22) + bright crisp sky-specular reflection & sparkles!
+    wet_dark_a = pool_mask * 0.22
+    gloss_bright = np.clip(spec_ribbon * 0.62 + meniscus_rim * 0.48 + sparkle * 0.85, 0.0, 1.0)
+    gloss_a = gloss_bright * pool_mask * 0.62
+
+    total_a = np.clip((wet_dark_a + gloss_a * (1.0 - wet_dark_a)) * edge_kill, 0.0, 0.72)
+    # Blend deep water-saturated shadow base [0.08, 0.13, 0.18] with crisp crystal sky mirror [0.88, 0.95, 1.00]!
+    mix_hi = np.clip(gloss_a / np.maximum(wet_dark_a + gloss_a, 1e-4), 0.0, 1.0)
+    fr = 0.08 * (1.0 - mix_hi) + (0.84 + 0.16 * sparkle) * mix_hi
+    fg = 0.13 * (1.0 - mix_hi) + (0.92 + 0.08 * sparkle) * mix_hi
+    fb = 0.18 * (1.0 - mix_hi) + 1.00 * mix_hi
+
+    alb = np.empty((size, size, 4), dtype=np.uint8)
+    alb[..., 0] = np.clip(np.round(fr * 255.0), 0, 255).astype(np.uint8)
+    alb[..., 1] = np.clip(np.round(fg * 255.0), 0, 255).astype(np.uint8)
+    alb[..., 2] = np.clip(np.round(fb * 255.0), 0, 255).astype(np.uint8)
+    alb[..., 3] = np.clip(np.round(total_a * 255.0), 0, 255).astype(np.uint8)
+
+    # Pure liquid mirror-gloss PBR MERS (R=2..4, M=0, E=0, SSS=48)
+    mers = np.empty((size, size, 4), dtype=np.uint8)
+    mers[..., 0] = 0
+    mers[..., 1] = 0
+    mers[..., 2] = np.clip(np.round(4.0 - 2.0 * gloss_bright), 2, 4).astype(np.uint8)
+    mers[..., 3] = 48
+
+    return Image.fromarray(alb, mode="RGBA"), Image.fromarray(mers, mode="RGBA")
+
+
+def _make_liquid_particle_mers(size_wh: Tuple[int, int], rough_val: int = 3, sss_val: int = 56) -> Image.Image:
+    """Create a matching mirror-gloss water PBR *_mers.png for rain splash & ripple particles."""
+    w, h = size_wh
+    arr = np.zeros((h, w, 4), dtype=np.uint8)
+    arr[..., 2] = rough_val
+    arr[..., 3] = sss_val
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def _write_particle_ts(ptex_dir: Path, stem: str) -> None:
+    ts = {
+        "format_version": "1.21.30",
+        "minecraft:texture_set": {
+            "color": stem,
+            "metalness_emissive_roughness_subsurface": f"{stem}_mers",
+        },
+    }
+    (ptex_dir / f"{stem}.texture_set.json").write_text(json.dumps(ts, indent=2) + "\n", encoding="utf-8")
+
+
 def _build_rain_splash_particle_json() -> dict:
     """
-    Native Bedrock override for `minecraft:rain_splash_particle`:
-    - Spawns EXCLUSIVELY during rain and ONLY on sky-exposed block top surfaces (ground, stone,
-      grass, paths, roofs, AND exposed tree canopies — NEVER indoors or under roofs!).
-    - Renders our crisp 4-frame crystal splash crown (`particles_blend`) AND triggers
-      `vibrant_ultra:rain_wet_puddle` at t=0.0 directly on the raindrop impact point!
+    Native Bedrock override for `minecraft:rain_splash_particle` (v4.3):
+    - Spawns EXCLUSIVELY during rain and ONLY on sky-exposed block top surfaces (outdoor ground,
+      stone, grass, paths, roofs, AND exposed tree canopies — NEVER indoors or under roofs!).
+    - Renders our crisp 4-frame crystal splash crown (`particles_blend`) AND fires a Mojang-spec
+      `sequence` event at t=0.0 that spawns BOTH:
+        1. `vibrant_ultra:rain_wet_puddle` (1.1–1.6s concentric water ripple — stops immediately after rain!)
+        2. `vibrant_ultra:rain_wet_sheen_5min` (32% weighted spawn -> 5-minute `285–305s` lingering
+           mirror-gloss wet reflection coat on ground & tree canopies that smoothly dries away over 5 min!)
     """
     return {
         "format_version": "1.10.0",
@@ -443,11 +547,29 @@ def _build_rain_splash_particle_json() -> dict:
                 },
             },
             "events": {
-                "spawn_puddle": {
-                    "particle_effect": {
-                        "effect": "vibrant_ultra:rain_wet_puddle",
-                        "type": "particle",
-                    }
+                "spawn_rain_wetness": {
+                    "sequence": [
+                        {
+                            "particle_effect": {
+                                "effect": "vibrant_ultra:rain_wet_puddle",
+                                "type": "particle",
+                            }
+                        },
+                        {
+                            "randomize": [
+                                {
+                                    "weight": 32,
+                                    "particle_effect": {
+                                        "effect": "vibrant_ultra:rain_wet_sheen_5min",
+                                        "type": "particle",
+                                    },
+                                },
+                                {
+                                    "weight": 68,
+                                },
+                            ]
+                        },
+                    ]
                 }
             },
             "components": {
@@ -460,7 +582,7 @@ def _build_rain_splash_particle_json() -> dict:
                 },
                 "minecraft:particle_lifetime_events": {
                     "timeline": {
-                        "0.0": "spawn_puddle"
+                        "0.0": "spawn_rain_wetness"
                     }
                 },
                 "minecraft:particle_motion_collision": {
@@ -507,8 +629,9 @@ def _build_rain_splash_particle_json() -> dict:
 
 def _build_rain_wet_puddle_particle_json() -> dict:
     """
-    Custom flat horizontal (`emitter_transform_xz`) glossy wet puddle + expanding concentric
-    water ripple particle spawned ONLY when rain hits sky-exposed ground or tree canopies!
+    Short-lived (1.1–1.65s) flat horizontal (`emitter_transform_xz`) expanding concentric
+    water ripple particle spawned ONLY while rain hits sky-exposed ground or tree canopies!
+    Uses Mojang-spec `emitter_rate_manual` + `emitter_lifetime_expression` required by `type: "particle"`.
     """
     return {
         "format_version": "1.10.0",
@@ -521,15 +644,15 @@ def _build_rain_wet_puddle_particle_json() -> dict:
                 },
             },
             "components": {
-                "minecraft:emitter_lifetime_once": {"active_time": 0.05},
-                "minecraft:emitter_rate_instant": {"num_particles": 1},
-                "minecraft:emitter_shape_point": {"offset": [0.0, 0.025, 0.0]},
+                "minecraft:emitter_lifetime_expression": {},
+                "minecraft:emitter_rate_manual": {"max_particles": 260},
+                "minecraft:emitter_shape_point": {"offset": [0.0, 0.028, 0.0]},
                 "minecraft:particle_initial_speed": 0,
                 "minecraft:particle_initial_spin": {
                     "rotation": "Math.random(0, 360)"
                 },
                 "minecraft:particle_lifetime_expression": {
-                    "max_lifetime": "Math.random(1.15, 1.75)"
+                    "max_lifetime": "Math.random(1.10, 1.65)"
                 },
                 "minecraft:particle_appearance_billboard": {
                     "size": [
@@ -556,8 +679,8 @@ def _build_rain_wet_puddle_particle_json() -> dict:
                         "interpolant": "variable.particle_age / variable.particle_lifetime",
                         "gradient": {
                             "0.0": [0.90, 0.95, 1.0, 0.0],
-                            "0.08": [0.92, 0.96, 1.0, 0.88],
-                            "0.68": [0.88, 0.93, 0.98, 0.74],
+                            "0.08": [0.92, 0.96, 1.0, 0.86],
+                            "0.68": [0.88, 0.93, 0.98, 0.70],
                             "1.0": [0.85, 0.90, 0.96, 0.0],
                         },
                     }
@@ -567,8 +690,69 @@ def _build_rain_wet_puddle_particle_json() -> dict:
     }
 
 
+def _build_rain_wet_sheen_5min_particle_json() -> dict:
+    """
+    v4.3 Dynamic Rain-Only 5-Minute (285–305s) Drying Glossy Wet Sheen Layer (`vibrant_ultra:rain_wet_sheen_5min`):
+      - Spawned ONLY during active rain and ONLY on sky-exposed ground & tree canopies (never indoors!).
+      - Laid dead-flat (`emitter_transform_xz`) with PBR `rain_wet_gloss_mers.png` (R=2..5 mirror liquid!).
+      - Hard-capped at `max_particles: 520` via `emitter_rate_manual` for zero Android FPS loss.
+      - Persists glistening glossy after rain stops and smoothly evaporates away to 0% alpha over 5 minutes!
+    """
+    return {
+        "format_version": "1.10.0",
+        "particle_effect": {
+            "description": {
+                "identifier": "vibrant_ultra:rain_wet_sheen_5min",
+                "basic_render_parameters": {
+                    "material": "particles_blend",
+                    "texture": "textures/particle/rain_wet_gloss",
+                },
+            },
+            "components": {
+                "minecraft:emitter_lifetime_expression": {},
+                "minecraft:emitter_rate_manual": {"max_particles": 520},
+                "minecraft:emitter_shape_point": {"offset": [0.0, 0.016, 0.0]},
+                "minecraft:particle_initial_speed": 0,
+                "minecraft:particle_initial_spin": {
+                    "rotation": "Math.random(0, 360)"
+                },
+                "minecraft:particle_lifetime_expression": {
+                    "max_lifetime": "Math.random(285.0, 305.0)"
+                },
+                "minecraft:particle_appearance_billboard": {
+                    "size": [
+                        "0.68 + variable.particle_random_1 * 0.54",
+                        "0.68 + variable.particle_random_1 * 0.54",
+                    ],
+                    "facing_camera_mode": "emitter_transform_xz",
+                    "uv": {
+                        "texture_width": 256,
+                        "texture_height": 256,
+                        "uv": [0, 0],
+                        "uv_size": [256, 256],
+                    },
+                },
+                "minecraft:particle_appearance_lighting": {},
+                "minecraft:particle_appearance_tinting": {
+                    "color": {
+                        "interpolant": "variable.particle_age / variable.particle_lifetime",
+                        "gradient": {
+                            "0.0":   [0.88, 0.94, 1.0, 0.0],
+                            "0.015": [0.92, 0.97, 1.0, 0.86],
+                            "0.55":  [0.90, 0.95, 1.0, 0.78],
+                            "0.80":  [0.88, 0.93, 0.98, 0.44],
+                            "0.94":  [0.86, 0.91, 0.96, 0.14],
+                            "1.0":   [0.85, 0.90, 0.96, 0.0],
+                        },
+                    }
+                },
+            },
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
-# 3. PHYSICALLY BALANCED PBR WET-SHEEN MICRO-PUDDLES (GROUND) & WET TREE BARK
+# 3. NATURAL DRY-DAY PBR CALIBRATION (Clean Dry Terrain in Sun -> Dramatic 5-Min Gloss in Rain!)
 # ---------------------------------------------------------------------------
 
 _GROUND_STONE_EXACT = {
@@ -604,7 +788,6 @@ def _classify_wet_pbr_block(rel_no_ext: str, stem: str) -> Optional[str]:
         return "ground_stone"
     if low in _GROUND_EARTH_EXACT:
         return "ground_earth"
-    # Exposed Overworld tree bark & stripped logs (vertical rain runoff vs pooled wet top!)
     is_log = (
         low.startswith("log_")
         or low.startswith("stripped_") and ("log" in low or "wood" in low)
@@ -621,16 +804,12 @@ def _classify_wet_pbr_block(rel_no_ext: str, stem: str) -> Optional[str]:
 
 def _apply_wet_pbr_to_texture_set(ts_path: Path, blocks_root: Path) -> Optional[str]:
     """
-    Sculpt HIGH-CONTRAST physically realistic PBR wet micro-puddles (ground/stone/paths/planks)
-    and vertical rainwater runoff streaks (tree bark) onto MERS + Normal maps WITHOUT altering
-    albedos:
-      - Dry raised stone/brick/soil/bark ridges stay genuinely MATTE (R=136..204) so sunny days
-        never look plastic-coated!
-      - Honed architectural tiles (deepslate_bricks, polished_deepslate, smooth stones) preserve
-        RTX honed satin (R=66..90) outside puddles!
-      - Sculpted pooled hollows & vertical rain streams (~28..38% coverage) drop cleanly to
-        mirror-gloss water (R=6..18) + flattened meniscus normal so Vibrant Visuals renders razor-crisp
-        sky/cloud/tree reflections right inside the wet puddles & rain-slick bark channels!
+    v4.3 Natural Dry-Day PBR Micro-Luster Calibration:
+      - Keeps outdoor ground, stone, grass & tree bark genuinely natural and crisp in dry sunshine
+        (NO permanently drenched puddles baking on dry sunny days!) so when rain hits and
+        `vibrant_ultra:rain_wet_sheen_5min` (PBR R=2..5) coats sky-exposed ground & trees, the wet
+        gloss transformation is dramatic and dries back to natural matte after 5 minutes!
+      - Honed architectural tiles (deepslate_bricks, polished_deepslate) retain sleek RTX honed satin (R=48..72)!
     """
     rel_no_ext = ts_path.relative_to(blocks_root).as_posix().replace(".texture_set.json", "")
     stem = ts_path.name.replace(".texture_set.json", "")
@@ -646,14 +825,12 @@ def _apply_wet_pbr_to_texture_set(ts_path: Path, blocks_root: Path) -> Optional[
     col_ref = ts.get("color")
     mer_key = "metalness_emissive_roughness_subsurface" if "metalness_emissive_roughness_subsurface" in ts else "metalness_emissive_roughness"
     mer_ref = ts.get(mer_key)
-    nrm_ref = ts.get("normal")
     if not (isinstance(col_ref, str) and isinstance(mer_ref, str)):
         return None
 
     parent = ts_path.parent
     col_p = parent / f"{col_ref}.png"
     mer_p = parent / f"{mer_ref}.png"
-    nrm_p = (parent / f"{nrm_ref}.png") if isinstance(nrm_ref, str) else None
     if not (col_p.exists() and mer_p.exists()):
         return None
 
@@ -678,107 +855,44 @@ def _apply_wet_pbr_to_texture_set(ts_path: Path, blocks_root: Path) -> Optional[
     l_lo = float(np.percentile(luma, 8))
     l_hi = float(np.percentile(luma, 92))
     l_norm = np.clip((luma - l_lo) / max(l_hi - l_lo, 0.06), 0.0, 1.0)
-    seed = _hash_seed("v42_wet_" + rel_no_ext)
+    seed = _hash_seed("v43_dry_" + rel_no_ext)
 
-    normal_flatten = None
+    fbm = _periodic_fbm(h, w, 4, 4, 3, seed)
 
     if kind == "honed_wet_stone":
-        # Honed architectural stone (deepslate_bricks, polished_deepslate): RTX satin (R=64..90) + 34% mirror puddles (R=6..13)!
-        fbm = _periodic_fbm(h, w, 3, 3, 4, seed)
-        basin = fbm * 0.78 + (1.0 - l_norm) * 0.22
-        q_lo = float(np.quantile(basin, 0.62))
-        q_hi = float(np.quantile(basin, 0.74))
-        puddle = np.clip((basin - q_lo) / max(q_hi - q_lo, 0.04), 0.0, 1.0)
-        puddle = puddle * puddle * (3.0 - 2.0 * puddle)
-
-        dry_r = 64.0 + 26.0 * l_norm
-        puddle_r = 6.0 + 7.0 * (1.0 - puddle)
-        new_r = dry_r * (1.0 - puddle) + puddle_r * puddle
-        normal_flatten = puddle * 0.58
-
+        # Honed architectural stone (deepslate_bricks, polished_deepslate): sleek RTX satin (R=44..74)
+        new_r = 44.0 + 30.0 * (0.65 * (1.0 - l_norm) + 0.35 * fbm)
     elif kind == "ground_stone":
-        # Distinct organic pooled puddles in stone hollows & mortar basins (~34% mirror-wet vs 66% crisp matte stone!)
-        fbm = _periodic_fbm(h, w, 3, 3, 4, seed)
-        basin = fbm * 0.78 + (1.0 - l_norm) * 0.22
-        q_lo = float(np.quantile(basin, 0.62))
-        q_hi = float(np.quantile(basin, 0.74))
-        puddle = np.clip((basin - q_lo) / max(q_hi - q_lo, 0.04), 0.0, 1.0)
-        puddle = puddle * puddle * (3.0 - 2.0 * puddle)
-
-        # Crisp dry matte stone (R=136..184) contrasting dramatically with mirror-gloss puddles (R=7..15)!
-        dry_r = 136.0 + 48.0 * l_norm
-        puddle_r = 7.0 + 8.0 * (1.0 - puddle)
-        new_r = dry_r * (1.0 - puddle) + puddle_r * puddle
-        normal_flatten = puddle * 0.62
-
+        # Natural crisp dry stone/cobble/paths/planks (R=102..184) with subtle mineral sheen on smooth facets
+        if stem.lower() in ("mud", "farmland_wet"):
+            new_r = 38.0 + 48.0 * (0.5 * l_norm + 0.5 * fbm)
+        else:
+            new_r = 102.0 + 82.0 * (0.65 * (1.0 - l_norm) + 0.35 * fbm)
     elif kind == "ground_earth":
-        # Organic wet ground puddles (~28% mirror-gloss pools) resting on natural matte grass/soil (R=148..202)!
-        fbm = _periodic_fbm(h, w, 3, 3, 4, seed)
-        basin = fbm * 0.76 + (1.0 - l_norm) * 0.24
-        q_lo = float(np.quantile(basin, 0.68))
-        q_hi = float(np.quantile(basin, 0.79))
-        puddle = np.clip((basin - q_lo) / max(q_hi - q_lo, 0.04), 0.0, 1.0)
-        puddle = puddle * puddle * (3.0 - 2.0 * puddle)
-
-        dry_r = 148.0 + 54.0 * l_norm
-        puddle_r = 9.0 + 10.0 * (1.0 - puddle)
-        new_r = dry_r * (1.0 - puddle) + puddle_r * puddle
-        normal_flatten = puddle * 0.54
-
+        # Natural matte dry grass/soil/sand/gravel (R=126..198)
+        new_r = 126.0 + 72.0 * (0.55 * (1.0 - l_norm) + 0.45 * fbm)
     elif kind == "bark_side":
-        # Realistic narrow vertical rainwater runoff channels (~32% wet streams) down matte rough bark (R=156..206)!
-        runoff = _periodic_fbm(h, w, 10, 2, 4, seed)
-        stream_field = runoff * 0.68 + l_norm * 0.32
-        q_lo = float(np.quantile(stream_field, 0.64))
-        q_hi = float(np.quantile(stream_field, 0.76))
-        wet_stream = np.clip((stream_field - q_lo) / max(q_hi - q_lo, 0.04), 0.0, 1.0)
-        wet_stream = wet_stream * wet_stream * (3.0 - 2.0 * wet_stream)
-
-        dry_bark_r = 156.0 + 50.0 * (1.0 - l_norm)
-        wet_r = 14.0 + 12.0 * (1.0 - wet_stream)
-        new_r = dry_bark_r * (1.0 - wet_stream) + wet_r * wet_stream
-        normal_flatten = wet_stream * 0.34
-
+        # Crisp natural textured tree bark (R=116..196) — gleams glossy dynamically when rain hits!
+        new_r = 116.0 + 80.0 * (0.70 * (1.0 - l_norm) + 0.30 * fbm)
     else:  # bark_top
-        # Exposed horizontal cut log top: ~36% pooled wet sheen over natural matte wood rings!
-        fbm = _periodic_fbm(h, w, 3, 3, 4, seed)
-        basin = fbm * 0.75 + (1.0 - l_norm) * 0.25
-        q_lo = float(np.quantile(basin, 0.60))
-        q_hi = float(np.quantile(basin, 0.72))
-        puddle = np.clip((basin - q_lo) / max(q_hi - q_lo, 0.04), 0.0, 1.0)
-        puddle = puddle * puddle * (3.0 - 2.0 * puddle)
-
-        dry_r = 142.0 + 48.0 * l_norm
-        wet_r = 10.0 + 10.0 * (1.0 - puddle)
-        new_r = dry_r * (1.0 - puddle) + wet_r * puddle
-        normal_flatten = puddle * 0.48
+        new_r = 108.0 + 74.0 * (0.60 * (1.0 - l_norm) + 0.40 * fbm)
 
     # Preserve M=0 non-metal mutex, E emissive, and SSS subsurface channels intact!
     mer_arr[..., 0] = 0.0
-    mer_arr[..., 2] = np.clip(np.round(new_r), 6.0, 255.0)
+    mer_arr[..., 2] = np.clip(np.round(new_r), 18.0, 255.0)
     out_mer = np.clip(np.round(mer_arr), 0, 255).astype(np.uint8)
     Image.fromarray(out_mer, mode=mer_mode).save(mer_p, format="PNG", compress_level=5)
-
-    # Smooth water-meniscus flattening on normal map inside wet puddles (keeps dry stones/bark 100% 3D!)
-    if normal_flatten is not None and nrm_p is not None and nrm_p.exists():
-        n_im = Image.open(nrm_p).convert("RGB")
-        n_arr = np.asarray(n_im, dtype=np.float32)
-        if n_arr.shape[:2] == (h, w):
-            flat = np.array([128.0, 128.0, 255.0], dtype=np.float32)[None, None, :]
-            k = normal_flatten[..., None]
-            blended = n_arr * (1.0 - k) + flat * k
-            renorm = renormalize_normal(np.clip(np.round(blended), 0, 255).astype(np.uint8))
-            Image.fromarray(renorm, mode="RGB").save(nrm_p, format="PNG", compress_level=5)
 
     return kind
 
 
 def install_rain_wet_foliage_v42(stage_root: Path) -> Dict[str, int]:
     """
-    Install the complete v4.2 Wet Leaves, Overcast Rain, Dynamic Puddles & Wet Ground/Bark PBR suite:
+    Install the complete v4.3 Overcast Rain, Dynamic 5-Minute Drying Wet Gloss & Dry-Day Calibration suite:
       1. 512x512 RGBA photorealistic `textures/environment/weather.png`
-      2. Dynamic rain-only sky-exposed wet puddle ripples + splash crowns (`particles/` + `textures/particle/`)
-      3. Physically balanced PBR wet micro-puddles on ground/stone/paths/planks & rain-slick tree bark
+      2. Dynamic rain-only sky-exposed wet ripples + splash crowns + 5-MINUTE (285–305s) drying
+         PBR mirror-gloss wet sheen coat (`particles/` + `textures/particle/` + `*_mers.png` + `.texture_set.json`)
+      3. Natural dry-day PBR calibration on outdoor ground & tree bark so rain gloss contrasts cleanly!
     """
     env_dir = stage_root / "textures/environment"
     ptex_dir = stage_root / "textures/particle"
@@ -791,12 +905,25 @@ def install_rain_wet_foliage_v42(stage_root: Path) -> Dict[str, int]:
     weather_im = generate_photorealistic_weather_png_v42(size=512)
     weather_im.save(env_dir / "weather.png", format="PNG", compress_level=6)
 
-    # 2. Dynamic rain-only particle sprites & JSONs
+    # 2. Dynamic rain-only particle sprites + PBR *_mers.png + .texture_set.json + JSONs
     puddle_strip = generate_rain_puddle_ripple_strip_v42(frame_w=128, n_frames=8)
     puddle_strip.save(ptex_dir / "rain_puddle_ripple.png", format="PNG", compress_level=6)
+    _make_liquid_particle_mers(puddle_strip.size, rough_val=3, sss_val=56).save(
+        ptex_dir / "rain_puddle_ripple_mers.png", format="PNG", compress_level=6
+    )
+    _write_particle_ts(ptex_dir, "rain_puddle_ripple")
 
     splash_strip = generate_rain_splash_crown_strip_v42(frame_w=128, n_frames=4)
     splash_strip.save(ptex_dir / "rain_splash_crown.png", format="PNG", compress_level=6)
+    _make_liquid_particle_mers(splash_strip.size, rough_val=4, sss_val=52).save(
+        ptex_dir / "rain_splash_crown_mers.png", format="PNG", compress_level=6
+    )
+    _write_particle_ts(ptex_dir, "rain_splash_crown")
+
+    gloss_alb, gloss_mers = generate_rain_wet_gloss_pbr_v43(size=256)
+    gloss_alb.save(ptex_dir / "rain_wet_gloss.png", format="PNG", compress_level=6)
+    gloss_mers.save(ptex_dir / "rain_wet_gloss_mers.png", format="PNG", compress_level=6)
+    _write_particle_ts(ptex_dir, "rain_wet_gloss")
 
     (part_dir / "rain_splash.json").write_text(
         json.dumps(_build_rain_splash_particle_json(), indent=2) + "\n", encoding="utf-8"
@@ -804,8 +931,11 @@ def install_rain_wet_foliage_v42(stage_root: Path) -> Dict[str, int]:
     (part_dir / "rain_wet_puddle.json").write_text(
         json.dumps(_build_rain_wet_puddle_particle_json(), indent=2) + "\n", encoding="utf-8"
     )
+    (part_dir / "rain_wet_sheen_5min.json").write_text(
+        json.dumps(_build_rain_wet_sheen_5min_particle_json(), indent=2) + "\n", encoding="utf-8"
+    )
 
-    # 3. Parallel PBR wet-sheen micro-puddles on outdoor ground & rain-slick tree bark
+    # 3. Parallel dry-day natural PBR calibration on outdoor ground & tree bark
     blocks_root = stage_root / "textures/blocks"
     all_ts = sorted(blocks_root.rglob("*.texture_set.json")) if blocks_root.exists() else []
     counts = {"ground_stone": 0, "honed_wet_stone": 0, "ground_earth": 0, "bark_side": 0, "bark_top": 0}
@@ -816,12 +946,13 @@ def install_rain_wet_foliage_v42(stage_root: Path) -> Dict[str, int]:
 
     return {
         "weather_png_px": 512,
-        "particle_jsons": 2,
-        "particle_textures": 2,
-        "wet_ground_stone": counts["ground_stone"],
-        "wet_honed_stone": counts["honed_wet_stone"],
-        "wet_ground_earth": counts["ground_earth"],
-        "wet_bark_side": counts["bark_side"],
-        "wet_bark_top": counts["bark_top"],
-        "wet_pbr_total": sum(counts.values()),
+        "particle_jsons": 3,
+        "particle_pbr_sets": 3,
+        "wet_sheen_dry_seconds": 300,
+        "dry_ground_stone": counts["ground_stone"],
+        "honed_stone": counts["honed_wet_stone"],
+        "dry_ground_earth": counts["ground_earth"],
+        "dry_bark_side": counts["bark_side"],
+        "dry_bark_top": counts["bark_top"],
+        "pbr_calibrated_total": sum(counts.values()),
     }

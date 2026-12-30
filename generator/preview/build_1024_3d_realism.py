@@ -41,6 +41,7 @@ from generator.preview.atmosphere_water_overhaul_v39 import install_v39_atmosphe
 from generator.preview.botanical_leaves_v36 import install_botanical_leaves_v36
 from generator.preview.dimensions_nether_end_v35 import install_nether_java_and_end_galaxy_v35
 from generator.preview.dimensions_v41_overhaul import install_dimensions_v41_overhaul
+from generator.preview.falling_leaves_v43 import install_falling_leaves_all_biomes_v43
 from generator.preview.nether_end_overhaul_v38 import install_nether_end_overhaul_v38
 from generator.preview.new_biomes_pbr import install_new_2025_2026_biome_textures
 from generator.preview.optimize_1024_android_v38 import optimize_1024_for_android_v38
@@ -59,9 +60,9 @@ PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.2 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "7bba59db-be43-4019-acb2-5244cacb50d5"
-REALISM_MODULE_UUID = "509821fe-a511-40c3-9a17-ecc0166ecd48"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.3 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "c0585621-aac6-4ab4-b760-584f64745a4d"
+REALISM_MODULE_UUID = "247888f3-0134-4f12-ad77-f6e76cb59fcd"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -1652,31 +1653,31 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v4.2 Wet 3D Botanical Leaves, Overcast Stormy Rain, Dynamic Sky-Exposed Wet Puddles & Wet Ground/Bark PBR (<999 MB)
+    # 1. Manifest: v4.3 Phillips Ocean/River Waves, HD Falling Leaves (All Biomes) & Dynamic 5-Min Drying Rain Gloss (<999 MB)
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v4.2 (Wet Leaves, Overcast Rain, Puddles & 64-1024x)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v4.3 (Ocean Waves, Falling Leaves, 5-Min Rain Gloss & 64-1024x)",
             "description": (
-                "v4.2 Master Wet-Realism Edition (<999 MB): Hyper-detailed 1024x 3D botanical tree leaves across ALL 14 "
-                "species with 3D spherical raindrops & rain-exposed glossy outer cuticle vs matte sheltered inner canopy; "
-                "brooding moody overcast stormy rain fogs (rain-only!) + sleek 512x512 HD weather.png rain/snow; "
-                "100% dynamic rain-only sky-exposed wet puddles, expanding water ripples & crystal splash crowns on "
-                "ground and treetops (never indoors!); high-contrast PBR wet micro-puddles on stone/grass/paths/planks "
-                "& vertical rain-runoff gloss on tree bark — PLUS ALL v4.1 God Rays, realistic balanced nights, Nether "
-                "volcanic smoke + 16f molten lava, giant IterationT Black Hole End sky, 3D End Portal/Eye, v4.0 RTX PBR "
-                "& 96 Local Lights, Sakura Pink fog, rolling waves & 5 Android-optimized resolution tiers (64x–1024x)!"
+                "v4.3 Master Realism Edition (<999 MB): True 56-wave Phillips-spectrum trochoidal ocean water & "
+                "advected turbulent flowing rivers (zero tiling grids!); photorealistic HD falling-leaf PBR particle "
+                "atlases across ALL biomes (512x biome-tinted multi-species leaves, 512x Sakura petals/blossoms, "
+                "256x Pale Oak & Red/Orange/Yellow Poplar); moody overcast rain fog + 512x HD weather.png + "
+                "dynamic rain-only sky-exposed PBR mirror-gloss wet sheen on ground & tree canopies that stays glossy "
+                "in rain and dries cleanly away over 5 minutes (285–305s) after rain stops — PLUS ALL v4.1/v4.2 "
+                "14-species 1024x 3D leaves, God Rays, balanced nights, Nether volcanic smoke + 16f molten lava, "
+                "giant IterationT Black Hole End sky, 3D End Portal/Eye & 5 Android-optimized tiers (64x–1024x)!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [4, 2, 0],
+            "version": [4, 3, 0],
             "min_engine_version": [1, 21, 120],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v4.2 Wet Leaves, Overcast Rain, Dynamic Puddles & 64-1024x Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v4.3 Ocean Waves, All-Biome Falling Leaves, 5-Min Rain Gloss & 64-1024x Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [4, 2, 0],
+                "version": [4, 3, 0],
             }
         ],
         "capabilities": ["pbr"],
@@ -2046,11 +2047,16 @@ def build_1024_3d_realism_pack() -> Path:
     v41_stats = install_dimensions_v41_overhaul(STAGE_ROOT)
     print(f"[1024_3d] v4.1 Dimensions, Lava & End Portal installed: {v41_stats}", flush=True)
 
-    # 9g-v42. INSTALL v4.2 PHOTOREALISTIC 512x512 WEATHER.PNG, DYNAMIC RAIN-ONLY SKY-EXPOSED WET PUDDLES/RIPPLES/SPLASHES
-    #         & HIGH-CONTRAST PBR WET MICRO-PUDDLES (GROUND/STONE/GRASS/PLANKS) + VERTICAL RAIN-RUNOFF TREE BARK!
-    print("[1024_3d] Installing v4.2 Overcast HD weather.png, Dynamic Rain Puddles/Ripples & Wet Ground/Bark PBR...", flush=True)
+    # 9g-v42. INSTALL v4.3 PHOTOREALISTIC 512x512 WEATHER.PNG, DYNAMIC RAIN-ONLY SKY-EXPOSED RIPPLES + 5-MIN DRYING
+    #         PBR MIRROR WET GLOSS (`rain_wet_sheen_5min`) & NATURAL DRY-DAY GROUND/BARK PBR CALIBRATION!
+    print("[1024_3d] Installing v4.3 Overcast HD weather.png, 5-Min Drying Rain Wet Gloss & Dry-Day PBR Calibration...", flush=True)
     v42_stats = install_rain_wet_foliage_v42(STAGE_ROOT)
-    print(f"[1024_3d] v4.2 Rain, Dynamic Puddles & Wet PBR installed: {v42_stats}", flush=True)
+    print(f"[1024_3d] v4.3 Rain & 5-Min Drying Wet Gloss installed: {v42_stats}", flush=True)
+
+    # 9g-v43. INSTALL v4.3 HD FALLING LEAF PARTICLE ATLASES + PBR _mers.png ACROSS ALL 6 MOJANG BIOME LEAF SYSTEMS!
+    print("[1024_3d] Installing v4.3 All-Biome HD Falling Leaf Particle Atlases (Biome-Tinted, Sakura, Pale Oak, 3x Poplars)...", flush=True)
+    v43_leaves_stats = install_falling_leaves_all_biomes_v43(STAGE_ROOT)
+    print(f"[1024_3d] v4.3 All-Biome Falling Leaves installed: {v43_leaves_stats}", flush=True)
 
     # 9g-bis. GENERATE BULLETPROOF DUAL-KEY biomes_client.json (default + ALL 90 biomes as both minecraft:<id> & <id>!)
     # Matches Mojang's exact remove_all_prior_fog=False on default so default NEVER wipes out per-biome fog!
@@ -2161,18 +2167,19 @@ def build_1024_3d_realism_pack() -> Path:
     sample_dir = PROJECT_ROOT / "previews" / "realism_1024_3d_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
     telemetry = {
-        "version": "4.2.0",
+        "version": "4.3.0",
         "root_1024_vram_mb": root_vram_mb,
         "android_1024_opt": opt_stats,
         "subpacks": subpack_stats,
-        "leaves_v42": leaf_stats,
+        "leaves_v43": leaf_stats,
         "rtx_v40": rtx_v40_stats,
         "dimensions_v41": v41_stats,
-        "rain_wet_v42": v42_stats,
+        "rain_5min_gloss_v43": v42_stats,
+        "falling_leaves_v43": v43_leaves_stats,
         "textures_list_count": len(tl_sorted),
     }
     (sample_dir / "v36_subpack_stats.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
-    (sample_dir / "v42_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
+    (sample_dir / "v43_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
     sky_pano_preview.save(sample_dir / "sky_day_sunset_panorama.png", format="PNG", compress_level=6)
     caustics_256.crop((0, 0, 256, 256)).save(sample_dir / "v34_water_caustics_f0.png", format="PNG")
     Image.fromarray(ws_norm[:256, :256], mode="RGB").save(sample_dir / "v32_water_still_normal_f0.png", format="PNG")
@@ -2206,6 +2213,9 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/environment/weather.png", "v42_weather_512.png"),
         ("textures/particle/rain_puddle_ripple.png", "v42_rain_puddle_ripple_strip.png"),
         ("textures/particle/rain_splash_crown.png", "v42_rain_splash_crown_strip.png"),
+        ("textures/particle/rain_wet_gloss.png", "v43_rain_wet_gloss_256.png"),
+        ("textures/particle/biome_tinted_leaves_atlas.png", "v43_biome_tinted_leaves_atlas_512.png"),
+        ("textures/particle/cherry_petal_atlas.png", "v43_cherry_petal_atlas_512.png"),
     ]:
         sp = STAGE_ROOT / rel
         if sp.exists():
@@ -2660,7 +2670,8 @@ def build_1024_3d_realism_pack() -> Path:
         gl_m = _load_block_mers("glowstone")
         assert float(gl_m[..., 1].mean()) >= 170.0, f"RTX glowstone emissive too dim: {gl_m[..., 1].mean():.1f}"
 
-        # Verify v4.2 Wet Leaves, Moody Overcast Rain Fog, 512x512 HD weather.png, Dynamic Rain Puddles & Wet Ground/Bark PBR!
+        # Verify v4.3 Moody Overcast Rain Fog, 512x512 HD weather.png, Dynamic 5-Min Drying Rain Wet Gloss,
+        # All 6 Biome Falling Leaf Particle PBR Atlases & Natural Dry-Day Calibration!
         for w_fog_p in ("fogs/default_fog_settings.json", "fogs/default_fog_setting.json", "fogs/forest_fog_settings.json", "fogs/cherry_grove_fog_settings.json"):
             wf = json.loads(z.read(w_fog_p))["minecraft:fog_settings"]
             assert wf["distance"]["weather"]["fog_end"] <= 0.50, f"{w_fog_p}: weather fog_end too bright/far!"
@@ -2678,37 +2689,72 @@ def build_1024_3d_realism_pack() -> Path:
             assert Image.open(f).size == (128, 1024), "rain_puddle_ripple.png expected 128x1024 (8 frames)!"
         with z.open("textures/particle/rain_splash_crown.png") as f:
             assert Image.open(f).size == (128, 512), "rain_splash_crown.png expected 128x512 (4 frames)!"
-        for req_p in ("textures/environment/weather", "textures/particle/rain_puddle_ripple", "textures/particle/rain_splash_crown"):
+        with z.open("textures/particle/rain_wet_gloss.png") as f:
+            assert Image.open(f).size == (256, 256), "rain_wet_gloss.png expected 256x256!"
+        with z.open("textures/particle/rain_wet_gloss_mers.png") as f:
+            gm = np.asarray(Image.open(f), dtype=np.float32)
+            assert float(gm[..., 2].max()) <= 5.0, f"rain_wet_gloss_mers must be mirror-gloss R<=5! got {gm[..., 2].max()}"
+
+        # Verify ALL 6 Falling Leaf Particle Atlases + PBR _mers.png + .texture_set.json + JSONs!
+        for fl_atlas, exp_sz, must_gray in [
+            ("biome_tinted_leaves_atlas", 512, True),
+            ("cherry_petal_atlas", 512, False),
+            ("pale_oak_leaves_atlas", 256, False),
+            ("red_poplar_leaves_atlas", 256, False),
+            ("orange_poplar_leaves_atlas", 256, False),
+            ("yellow_poplar_leaves_atlas", 256, False),
+        ]:
+            assert f"textures/particle/{fl_atlas}" in tlist, f"{fl_atlas} missing from textures_list.json!"
+            assert f"textures/particle/{fl_atlas}.texture_set.json" in names, f"{fl_atlas}.texture_set.json missing!"
+            with z.open(f"textures/particle/{fl_atlas}.png") as f:
+                fl_im = Image.open(f)
+                assert fl_im.size == (exp_sz, exp_sz) and fl_im.mode == "RGBA", f"{fl_atlas} expected {exp_sz}x{exp_sz} RGBA!"
+                if must_gray:
+                    fl_arr = np.asarray(fl_im)
+                    fl_sp = int(np.max(fl_arr[:, :, :3].max(axis=2) - fl_arr[:, :, :3].min(axis=2)))
+                    assert fl_sp == 0, f"{fl_atlas} must be strict R==G==B grayscale for biome tint! spread={fl_sp}"
+            with z.open(f"textures/particle/{fl_atlas}_mers.png") as f:
+                fl_m = Image.open(f)
+                assert fl_m.size == (exp_sz, exp_sz), f"{fl_atlas}_mers expected {exp_sz}x{exp_sz}!"
+
+        for req_p in ("textures/environment/weather", "textures/particle/rain_puddle_ripple", "textures/particle/rain_splash_crown", "textures/particle/rain_wet_gloss"):
             assert req_p in tlist, f"{req_p} missing from textures_list.json!"
 
         rs_j = json.loads(z.read("particles/rain_splash.json"))["particle_effect"]
         assert rs_j["description"]["identifier"] == "minecraft:rain_splash_particle"
         assert rs_j["description"]["basic_render_parameters"]["material"] == "particles_blend"
-        assert rs_j["events"]["spawn_puddle"]["particle_effect"]["effect"] == "vibrant_ultra:rain_wet_puddle"
+        seq = rs_j["events"]["spawn_rain_wetness"]["sequence"]
+        assert seq[0]["particle_effect"]["effect"] == "vibrant_ultra:rain_wet_puddle"
+        assert seq[1]["randomize"][0]["particle_effect"]["effect"] == "vibrant_ultra:rain_wet_sheen_5min"
+
         rp_j = json.loads(z.read("particles/rain_wet_puddle.json"))["particle_effect"]
         assert rp_j["description"]["identifier"] == "vibrant_ultra:rain_wet_puddle"
+        assert "minecraft:emitter_rate_manual" in rp_j["components"], "rain_wet_puddle must use emitter_rate_manual for type=particle!"
         assert rp_j["components"]["minecraft:particle_appearance_billboard"]["facing_camera_mode"] == "emitter_transform_xz"
+
+        r5_j = json.loads(z.read("particles/rain_wet_sheen_5min.json"))["particle_effect"]
+        assert r5_j["description"]["identifier"] == "vibrant_ultra:rain_wet_sheen_5min"
+        assert "minecraft:emitter_rate_manual" in r5_j["components"], "rain_wet_sheen_5min must use emitter_rate_manual!"
+        assert "285" in str(r5_j["components"]["minecraft:particle_lifetime_expression"]["max_lifetime"]), "rain_wet_sheen_5min must last ~5 min (285..305s)!"
+        assert r5_j["components"]["minecraft:particle_appearance_billboard"]["facing_camera_mode"] == "emitter_transform_xz"
+
+        req_particles = (
+            "rain_splash.json", "rain_wet_puddle.json", "rain_wet_sheen_5min.json",
+            "biome_tinted_leaves_particle.json", "cherry_leaves_particle.json", "pale_oak_leaves_particle.json",
+            "red_poplar_leaves_particle.json", "orange_poplar_leaves_particle.json", "yellow_poplar_leaves_particle.json",
+        )
         for sp_name in ("smooth_64x", "hd_128x", "ultra_256x", "pro_512x", "realism_1024_3d"):
-            assert f"subpacks/{sp_name}/particles/rain_splash.json" in names, f"Missing rain_splash.json in {sp_name}!"
-            assert f"subpacks/{sp_name}/particles/rain_wet_puddle.json" in names, f"Missing rain_wet_puddle.json in {sp_name}!"
+            for pf in req_particles:
+                assert f"subpacks/{sp_name}/particles/{pf}" in names, f"Missing particles/{pf} in {sp_name}!"
 
+        # Verify natural dry-day calibration (dry ground/leaves/bark aren't permanently soaking wet in dry sun!)
         oak_m = _load_block_mers("leaves_oak")
-        assert float(oak_m[..., 2].min()) <= 12.0, f"Wet leaves_oak missing mirror raindrops! min R={oak_m[..., 2].min():.1f}"
-        assert float(np.percentile(oak_m[..., 2], 20)) <= 36.0, f"Wet leaves_oak outer canopy not glossy enough! p20={np.percentile(oak_m[..., 2], 20):.1f}"
-        assert float(np.percentile(oak_m[..., 2], 85)) >= 115.0, f"Wet leaves_oak inner canopy lost matte contrast! p85={np.percentile(oak_m[..., 2], 85):.1f}"
-
+        assert 40.0 <= float(np.percentile(oak_m[..., 2], 25)) <= 115.0, f"Dry leaves_oak outer waxy satin out of range: p25={np.percentile(oak_m[..., 2], 25):.1f}"
+        assert float(np.percentile(oak_m[..., 2], 85)) >= 120.0, f"Dry leaves_oak inner canopy must stay matte: p85={np.percentile(oak_m[..., 2], 85):.1f}"
         cob_m = _load_block_mers("cobblestone")
-        assert float(cob_m[..., 2].min()) <= 15.0 and float(np.percentile(cob_m[..., 2], 75)) >= 125.0, (
-            f"Wet cobblestone puddle contrast failed! min={cob_m[..., 2].min():.1f}, p75={np.percentile(cob_m[..., 2], 75):.1f}"
-        )
-        grs_m = _load_block_mers("grass_top")
-        assert float(grs_m[..., 2].min()) <= 18.0 and float(np.percentile(grs_m[..., 2], 75)) >= 135.0, (
-            f"Wet grass_top puddle contrast failed! min={grs_m[..., 2].min():.1f}, p75={np.percentile(grs_m[..., 2], 75):.1f}"
-        )
+        assert float(cob_m[..., 2].mean()) >= 110.0, f"Dry cobblestone should look natural matte in sun! mean={cob_m[..., 2].mean():.1f}"
         log_m = _load_block_mers("log_oak")
-        assert float(log_m[..., 2].min()) <= 22.0 and float(np.percentile(log_m[..., 2], 75)) >= 140.0, (
-            f"Rain-slick log_oak bark contrast failed! min={log_m[..., 2].min():.1f}, p75={np.percentile(log_m[..., 2], 75):.1f}"
-        )
+        assert float(log_m[..., 2].mean()) >= 125.0, f"Dry log_oak should look natural matte in sun! mean={log_m[..., 2].mean():.1f}"
 
         total_files = len(names)
 

@@ -667,19 +667,20 @@ def synthesize_botanical_leaves_1024(
     )
     normal = height_to_normal(h_sm, strength=8.8, periodic=True)
 
-    # v4.2 Wet-Rain Glistening Botanical Cuticle MERS (High-Contrast Exposed Wet vs Sheltered Matte!):
-    #   - Outer rain-exposed canopy leaves (h_sm > 0.54): glossy wet water-film sheen R=14..36!
-    #   - 3D rainwater droplet beads (drop_field > 0.2): pure mirror-gloss water R=5..11!
-    #   - Sheltered inner shaded leaves (h_sm < 0.48): crisp natural botanical matte R=122..166
-    #     so ONLY rain-exposed outer leaves & water beads shine glossy wet!
+    # v4.3 Natural Sunlit Botanical Cuticle MERS (Crisp Dry Foliage in Sun -> Dramatic Wet Gloss via rain_wet_sheen_5min!):
+    #   - Sunlit outer canopy leaves (h_sm > 0.56): crisp living waxy leaf satin R=44..84 (never plastic-wet in dry sun!)
+    #   - Subtle natural morning dew drops (drop_field > 0.22): gentle dew sheen R=18..28
+    #   - Sheltered inner shaded leaves (h_sm < 0.48): natural botanical matte R=126..172
+    #   - When it rains, dynamic sky-exposed `vibrant_ultra:rain_wet_sheen_5min` (PBR R=2..4) coats exposed treetops
+    #     in mirror-gloss rain sheen and smoothly evaporates over 5 minutes after rain stops!
     wet_film_n = normalize01(fbm((size, size), period=20, octaves=3, seed=seed + 99))
-    exposed_wet = smoothstep(0.48, 0.76, h_sm) * smoothstep(0.28, 0.72, wet_film_n * 0.55 + h_sm * 0.45) * (~is_twig)
-    dry_inner_r = np.clip(0.50 + rough_bias + 0.16 * (1.0 - h_sm), 0.46, 0.68)
-    wet_outer_r = np.clip(0.055 + 0.085 * (1.0 - h_sm), 0.05, 0.145)
-    rough_leaf = dry_inner_r * (1.0 - exposed_wet) + wet_outer_r * exposed_wet
-    rough_leaf = np.where(drop_field > 0.22, np.clip(0.042 - 0.022 * drop_field, 0.018, 0.045), rough_leaf)
-    # Wet rain-slick twigs catch localized wet sheen while sheltered bark stays textured
-    rough = np.where(is_twig, 0.44, rough_leaf).astype(np.float32)
+    sunlit_outer = smoothstep(0.48, 0.78, h_sm) * smoothstep(0.25, 0.75, wet_film_n * 0.45 + h_sm * 0.55) * (~is_twig)
+    dry_inner_r = np.clip(0.52 + rough_bias + 0.16 * (1.0 - h_sm), 0.48, 0.68)
+    waxy_outer_r = np.clip(0.18 + rough_bias * 0.5 + 0.14 * (1.0 - h_sm), 0.17, 0.34)
+    rough_leaf = dry_inner_r * (1.0 - sunlit_outer) + waxy_outer_r * sunlit_outer
+    rough_leaf = np.where(drop_field > 0.22, np.clip(0.11 - 0.04 * drop_field, 0.07, 0.12), rough_leaf)
+    # Woody inner twigs stay naturally rough dry bark (R=152)
+    rough = np.where(is_twig, 0.60, rough_leaf).astype(np.float32)
 
     # Luminous sunlit Subsurface Scattering (SSS 122..184) so canopies glow warmly in sun & soft overcast!
     sss_leaf = np.clip(0.48 + sss_boost * 0.5 + 0.22 * h_sm, 0.44, 0.72)
