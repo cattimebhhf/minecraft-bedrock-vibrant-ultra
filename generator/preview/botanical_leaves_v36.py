@@ -384,36 +384,36 @@ def synthesize_botanical_leaves_1024(
     size: int = 1024,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    v4.2 Hyper-Realistic Wet Botanical Tree Canopy (1024x1024 Full 3D PBR):
-      - Gnarled organic woody branchlets & secondary twigs weaving beneath the canopy shadow
-      - 4 overlapping depth strata of 136px cellular-veined botanical leaf sprites (deep dark
-        inner canopy AO -> shadowed mid clusters -> rich sunlit foliage -> glistening wet-tipped
-        outer leaves casting soft directional shadows onto deeper leaves!)
-      - Physically sculpted 3D crystal rainwater droplets & glossy wet-cuticle specular film
-        baked into BOTH the Normal Map (strength=8.8) AND MERS Roughness (R=6..36 on rain-exposed
-        outer leaves & water droplets vs R=55..92 inside sheltered interior leaves) so trees
-        exposed to rain catch genuine glossy reflections under Vibrant Visuals!
+    v4.4 Real-Life Photorealistic Tree Canopy (1024x1024 Full 3D PBR):
+      - Larger, fuller, smooth-margined botanical leaf clusters (184px sprites — zero jagged pixel confetti!)
+      - Rich natural dark-shadowed interior -> lush mid-canopy -> soft natural sunlit crown (eliminates
+        harsh bleached white highlights & artificial sparkle dots that caused frosted static on Android!)
+      - Silky anti-aliased 3D DirectX -Y Normal Map (strength=3.2, Gaussian-smoothed radius=1.85) so
+        Vibrant Visuals captures soft realistic 3D leaf volume with ZERO white Fresnel noise!
+      - Coherent living waxy-damp outer cuticle gloss (R=26..58) vs velvety shadowed underside (R=142..182)
+        + lush warm sunlit Subsurface Scattering (SSS 132..188)!
       - Strict R == G == B neutral grayscale lock on all 21 biome-tinted leaf textures!
     """
     rng = np.random.default_rng(seed)
     scale_fac = size / 1024.0
 
     # (sprite_style, dark_rgb, mid_rgb, hi_rgb, twig_rgb, bloom_kind, waxy_rough_bias, sss_boost)
+    # Calibrated natural canopy luminance (48..214 on grayscale biome leaves -> lush real forest green, NEVER frosted white!)
     species_cfg = {
-        "oak":            ("oak",    (76, 76, 76),    (166, 166, 166), (242, 242, 242), (56, 56, 56),    None,             0.00, 0.00),
-        "big_oak":        ("oak",    (62, 62, 62),    (144, 144, 144), (228, 228, 228), (48, 48, 48),    None,             0.02, -0.04),
-        "birch":          ("birch",  (96, 96, 96),    (180, 180, 180), (246, 246, 246), (86, 86, 86),    None,             -0.02, 0.06),
-        "spruce":         ("spruce", (74, 74, 74),    (166, 166, 166), (242, 242, 242), (58, 58, 58),    None,             0.02, -0.02),
-        "jungle":         ("jungle", (72, 72, 72),    (166, 166, 166), (242, 242, 242), (54, 54, 54),    None,             -0.06, 0.04),
-        "mangrove":       ("jungle", (68, 68, 68),    (160, 160, 160), (238, 238, 238), (52, 52, 52),    None,             -0.06, 0.02),
-        "acacia":         ("acacia", (80, 80, 80),    (170, 170, 170), (242, 242, 242), (64, 64, 64),    None,             0.01, 0.05),
-        "cherry":         ("azalea", (142, 62, 102),  (238, 150, 196), (255, 228, 242), (64, 32, 44),    "cherry_blossom", -0.04, 0.08),
-        "azalea":         ("azalea", (34, 82, 26),    (84, 152, 48),   (148, 206, 84),  (50, 36, 24),    None,             -0.05, 0.04),
-        "azalea_flowers": ("azalea", (34, 82, 26),    (84, 152, 48),   (148, 206, 84),  (50, 36, 24),    "azalea_bloom",   -0.05, 0.06),
-        "pale_oak":       ("oak",    (78, 88, 84),    (136, 148, 142), (194, 206, 198), (70, 74, 76),    None,             0.03, 0.02),
-        "red_poplar":     ("poplar", (102, 14, 12),   (204, 38, 22),   (252, 98, 38),   (54, 26, 18),    None,             -0.03, 0.06),
-        "orange_poplar":  ("poplar", (124, 42, 8),    (232, 104, 18),  (255, 182, 52),  (58, 30, 18),    None,             -0.03, 0.07),
-        "yellow_poplar":  ("poplar", (132, 88, 10),   (234, 184, 28),  (255, 238, 88),  (64, 44, 18),    None,             -0.03, 0.08),
+        "oak":            ("oak",    (52, 52, 52),    (138, 138, 138), (212, 212, 212), (44, 44, 44),    None,             0.00, 0.02),
+        "big_oak":        ("oak",    (44, 44, 44),    (122, 122, 122), (196, 196, 196), (38, 38, 38),    None,             0.02, -0.02),
+        "birch":          ("birch",  (68, 68, 68),    (154, 154, 154), (218, 218, 218), (74, 74, 74),    None,             -0.02, 0.06),
+        "spruce":         ("spruce", (48, 48, 48),    (134, 134, 134), (204, 204, 204), (44, 44, 44),    None,             0.02, 0.00),
+        "jungle":         ("jungle", (48, 48, 48),    (138, 138, 138), (212, 212, 212), (42, 42, 42),    None,             -0.04, 0.05),
+        "mangrove":       ("jungle", (46, 46, 46),    (132, 132, 132), (206, 206, 206), (40, 40, 40),    None,             -0.04, 0.03),
+        "acacia":         ("acacia", (56, 56, 56),    (144, 144, 144), (212, 212, 212), (52, 52, 52),    None,             0.01, 0.05),
+        "cherry":         ("azalea", (134, 58, 96),   (232, 142, 190), (255, 222, 238), (58, 30, 40),    "cherry_blossom", -0.03, 0.08),
+        "azalea":         ("azalea", (28, 72, 22),    (76, 142, 44),   (136, 196, 76),  (46, 32, 22),    None,             -0.03, 0.04),
+        "azalea_flowers": ("azalea", (28, 72, 22),    (76, 142, 44),   (136, 196, 76),  (46, 32, 22),    "azalea_bloom",   -0.03, 0.06),
+        "pale_oak":       ("oak",    (68, 78, 74),    (124, 136, 130), (182, 194, 186), (62, 66, 68),    None,             0.03, 0.02),
+        "red_poplar":     ("poplar", (94, 14, 12),    (194, 36, 20),   (242, 92, 36),   (50, 24, 16),    None,             -0.02, 0.06),
+        "orange_poplar":  ("poplar", (116, 40, 8),    (222, 98, 18),   (248, 174, 48),  (54, 28, 16),    None,             -0.02, 0.07),
+        "yellow_poplar":  ("poplar", (124, 82, 10),   (224, 174, 26),  (248, 228, 82),  (58, 40, 16),    None,             -0.02, 0.08),
     }
     spr_style, dark_rgb, mid_rgb, hi_rgb, twig_rgb, bloom_kind, rough_bias, sss_boost = species_cfg.get(
         species, species_cfg["oak"]
@@ -425,45 +425,44 @@ def synthesize_botanical_leaves_1024(
         twig_rgb = (twig_rgb[0], twig_rgb[0], twig_rgb[0])
 
     if is_opaque:
-        bg_n = normalize01(fbm((size, size), period=14, octaves=3, seed=seed + 5))
+        bg_n = normalize01(fbm((size, size), period=10, octaves=3, seed=seed + 5))
         c_rgb = np.stack(
-            [dark_rgb[k] * (0.40 + 0.32 * bg_n) for k in range(3)],
+            [dark_rgb[k] * (0.48 + 0.34 * bg_n) for k in range(3)],
             axis=-1,
         ).astype(np.float32)
         c_a = np.ones((size, size), dtype=np.float32)
-        c_h = (0.08 + 0.14 * bg_n).astype(np.float32)
+        c_h = (0.10 + 0.14 * bg_n).astype(np.float32)
     else:
         c_rgb = np.zeros((size, size, 3), dtype=np.float32)
         c_a = np.zeros((size, size), dtype=np.float32)
         c_h = np.zeros((size, size), dtype=np.float32)
 
-    # Organic canopy sky-gap field calibrated via exact quantiles for ~13-19% sunlit sky holes!
-    gap_coarse = normalize01(fbm((size, size), period=7, octaves=3, seed=seed + 11))
-    gap_fine = normalize01(fbm((size, size), period=15, octaves=2, seed=seed + 19))
-    gap_field = normalize01(0.72 * gap_coarse + 0.28 * gap_fine)
-    q_twig = float(np.quantile(gap_field, 0.24))
-    q_twig_hi = float(np.quantile(gap_field, 0.38))
+    # Organic natural canopy sky-gap field (~15-20% sunlit openings so God Rays stream through real branches!)
+    gap_coarse = normalize01(fbm((size, size), period=6, octaves=3, seed=seed + 11))
+    gap_fine = normalize01(fbm((size, size), period=12, octaves=2, seed=seed + 19))
+    gap_field = normalize01(0.75 * gap_coarse + 0.25 * gap_fine)
+    q_twig = float(np.quantile(gap_field, 0.22))
+    q_twig_hi = float(np.quantile(gap_field, 0.36))
 
-    # Gnarled organic woody branches & forked secondary twigs peeking inside canopy depth!
+    # Natural organic woody branches & forked secondary twigs inside the canopy shadow!
     twig_img = Image.new("L", (size, size), 0)
     dt = ImageDraw.Draw(twig_img)
-    for _ in range(26):
+    for _ in range(22):
         x0 = float(rng.uniform(0, size))
         y0 = float(rng.uniform(0, size))
         ang = float(rng.uniform(0, 2.0 * math.pi))
-        seg1 = float(rng.uniform(75, 165) * scale_fac)
+        seg1 = float(rng.uniform(85, 180) * scale_fac)
         xm = x0 + math.cos(ang) * seg1
         ym = y0 + math.sin(ang) * seg1
-        ang2 = ang + float(rng.uniform(-0.42, 0.42))
-        seg2 = float(rng.uniform(60, 140) * scale_fac)
+        ang2 = ang + float(rng.uniform(-0.40, 0.40))
+        seg2 = float(rng.uniform(65, 145) * scale_fac)
         x1 = xm + math.cos(ang2) * seg2
         y1 = ym + math.sin(ang2) * seg2
-        # Forked sub-twig
-        ang3 = ang - float(rng.uniform(0.38, 0.72)) * (1.0 if rng.random() > 0.5 else -1.0)
+        ang3 = ang - float(rng.uniform(0.36, 0.70)) * (1.0 if rng.random() > 0.5 else -1.0)
         xf = xm + math.cos(ang3) * (seg2 * 0.65)
         yf = ym + math.sin(ang3) * (seg2 * 0.65)
-        tw1 = max(3, int(round(rng.uniform(6.0, 11.0) * scale_fac)))
-        tw2 = max(2, int(round(tw1 * 0.68)))
+        tw1 = max(3, int(round(rng.uniform(6.5, 11.5) * scale_fac)))
+        tw2 = max(2, int(round(tw1 * 0.66)))
         for ox in (-size, 0, size):
             for oy in (-size, 0, size):
                 if -60 <= xm + ox <= size + 60 and -60 <= ym + oy <= size + 60:
@@ -479,13 +478,13 @@ def synthesize_botanical_leaves_1024(
     c_h = np.maximum(c_h, tw_m * 0.24)
     is_twig = tw_m > 0.35
 
-    # Pre-bake 20 rotated, multi-scale 136px hyper-detailed botanical leaf sprites (2 distinct organic seeds!)
-    base_a_sh, base_a_h, base_a_al = _make_leaf_sprite(spr_style, spr_sz=136, seed=seed + 301)
-    base_b_sh, base_b_h, base_b_al = _make_leaf_sprite(spr_style, spr_sz=136, seed=seed + 509)
+    # Pre-bake 20 LARGER lush real-life botanical leaf sprites (184px base -> clean readable natural foliage!)
+    base_a_sh, base_a_h, base_a_al = _make_leaf_sprite(spr_style, spr_sz=184, seed=seed + 301)
+    base_b_sh, base_b_h, base_b_al = _make_leaf_sprite(spr_style, spr_sz=184, seed=seed + 509)
     sprite_bank: List[Tuple[np.ndarray, np.ndarray, np.ndarray]] = []
     for k in range(20):
         ang = k * (360.0 / 20.0) + float(rng.uniform(-7.0, 7.0))
-        sc = float(rng.uniform(0.68, 1.02)) * scale_fac * (1.14 if spr_style in ("spruce", "acacia") else 1.0)
+        sc = float(rng.uniform(0.76, 1.10)) * scale_fac * (1.12 if spr_style in ("spruce", "acacia") else 1.0)
         if k % 2 == 0:
             sprite_bank.append(_rotate_sprite_pack(base_a_sh, base_a_h, base_a_al, ang, sc))
         else:
@@ -501,7 +500,7 @@ def synthesize_botanical_leaves_1024(
         col_hi: Tuple[float, float, float],
         h_lo: float,
         h_hi: float,
-        ao_strength: float = 0.34,
+        ao_strength: float = 0.28,
         stamen_rgb: Optional[Tuple[float, float, float]] = None,
     ) -> None:
         sh_h, sh_w = a_s.shape
@@ -509,7 +508,7 @@ def synthesize_botanical_leaves_1024(
         x0 = cx - sh_w // 2
         ys = np.arange(y0, y0 + sh_h) % size
         xs = np.arange(x0, x0 + sh_w) % size
-        # Crisp botanical contact shadow cast onto deeper leaves for unmistakable 3D volume!
+        # Soft realistic botanical contact shadow cast onto deeper canopy leaves!
         if ao_strength > 0.0:
             ys_s = (ys + max(3, int(6 * scale_fac))) % size
             xs_s = (xs + max(3, int(5 * scale_fac))) % size
@@ -534,34 +533,34 @@ def synthesize_botanical_leaves_1024(
         c_a[idx] = np.maximum(c_a[idx], a_s)
         is_twig[idx] = np.where(a_s > 0.45, False, is_twig[idx])
 
-    # 4 Deep Botanical Depth Strata (dark interior shadow -> mid shade -> vibrant crown -> sunlit rain-kissed outer leaves!)
+    # 4 Lush Organic Real-Life Depth Strata (slightly fewer larger sprites -> real cohesive leaf boughs, zero noise!)
     if spr_style == "spruce":
         strata = [
-            (210, 0.42, 0.78, 0.10, 0.36, 0.27, 0.22),
-            (245, 0.66, 0.98, 0.30, 0.58, 0.32, 0.30),
-            (245, 0.88, 1.16, 0.52, 0.80, 0.36, 0.36),
-            (185, 1.04, 1.30, 0.74, 0.98, 0.42, 0.42),
+            (130, 0.46, 0.78, 0.12, 0.38, 0.25, 0.22),
+            (150, 0.68, 0.94, 0.32, 0.58, 0.30, 0.26),
+            (150, 0.84, 1.04, 0.52, 0.80, 0.35, 0.30),
+            (115, 0.96, 1.12, 0.74, 0.98, 0.40, 0.34),
         ]
     elif spr_style == "acacia":
         strata = [
-            (210, 0.42, 0.76, 0.10, 0.36, 0.20, 0.20),
-            (250, 0.64, 0.96, 0.30, 0.58, 0.24, 0.28),
-            (240, 0.84, 1.12, 0.52, 0.80, 0.28, 0.34),
-            (180, 1.00, 1.26, 0.74, 0.98, 0.34, 0.38),
+            (130, 0.46, 0.76, 0.12, 0.38, 0.20, 0.20),
+            (155, 0.66, 0.92, 0.32, 0.58, 0.24, 0.24),
+            (145, 0.82, 1.02, 0.52, 0.80, 0.28, 0.28),
+            (110, 0.94, 1.10, 0.74, 0.98, 0.34, 0.32),
         ]
     elif species in ("cherry", "big_oak"):
         strata = [
-            (200, 0.40, 0.74, 0.10, 0.36, 0.26, 0.20),
-            (240, 0.62, 0.94, 0.30, 0.58, 0.30, 0.28),
-            (230, 0.84, 1.12, 0.52, 0.80, 0.34, 0.36),
-            (175, 1.00, 1.26, 0.74, 0.98, 0.38, 0.42),
+            (125, 0.44, 0.74, 0.12, 0.38, 0.24, 0.20),
+            (145, 0.64, 0.90, 0.32, 0.58, 0.28, 0.24),
+            (140, 0.82, 1.02, 0.52, 0.80, 0.33, 0.30),
+            (105, 0.94, 1.10, 0.74, 0.98, 0.38, 0.34),
         ]
     else:
         strata = [
-            (200, 0.38, 0.72, 0.10, 0.36, 0.30, 0.22),
-            (240, 0.62, 0.94, 0.30, 0.58, 0.34, 0.30),
-            (230, 0.84, 1.12, 0.52, 0.80, 0.38, 0.36),
-            (175, 1.02, 1.28, 0.74, 0.98, 0.42, 0.42),
+            (125, 0.44, 0.74, 0.12, 0.38, 0.27, 0.22),
+            (145, 0.66, 0.92, 0.32, 0.58, 0.32, 0.26),
+            (140, 0.84, 1.04, 0.52, 0.80, 0.36, 0.30),
+            (105, 0.96, 1.12, 0.74, 0.98, 0.41, 0.34),
         ]
 
     for count, slo, shi, h_lo, h_hi, g_q, ao_s in strata:
@@ -573,33 +572,33 @@ def synthesize_botanical_leaves_1024(
                 continue
             sh_s, h_s, a_s = sprite_bank[int(rng.integers(0, len(sprite_bank)))]
             if is_grayscale_biome:
-                j = float(rng.uniform(0.88, 1.12))
-                cd = tuple(min(246.0, dark_rgb[c] * slo * j) for c in range(3))
-                ch = tuple(min(248.0, hi_rgb[c] * shi * j * 0.90) for c in range(3))
+                j = float(rng.uniform(0.90, 1.10))
+                cd = tuple(min(218.0, dark_rgb[c] * slo * j) for c in range(3))
+                ch = tuple(min(222.0, hi_rgb[c] * shi * j * 0.92) for c in range(3))
             else:
-                j = rng.uniform(0.88, 1.14, 3)
-                cd = tuple(min(252.0, dark_rgb[c] * slo * float(j[c])) for c in range(3))
-                ch = tuple(min(255.0, (mid_rgb[c] * 0.30 + hi_rgb[c] * 0.70) * shi * float(j[c])) for c in range(3))
+                j = rng.uniform(0.90, 1.10, 3)
+                cd = tuple(min(242.0, dark_rgb[c] * slo * float(j[c])) for c in range(3))
+                ch = tuple(min(252.0, (mid_rgb[c] * 0.30 + hi_rgb[c] * 0.70) * shi * float(j[c])) for c in range(3))
             _stamp_wrapped(sh_s, h_s, a_s, cx, cy, cd, ch, h_lo, h_hi, ao_strength=ao_s)
 
     # Special floral crown layer: True 5-petal Sakura Cherry Blossoms & Flowering Azalea Blooms!
     if bloom_kind is not None:
-        b_sh, b_h, b_a = _make_leaf_sprite("cherry_blossom", spr_sz=112, seed=seed + 701)
+        b_sh, b_h, b_a = _make_leaf_sprite("cherry_blossom", spr_sz=132, seed=seed + 701)
         b_bank = [
-            _rotate_sprite_pack(b_sh, b_h, b_a, k * 30.0, float(rng.uniform(0.60, 0.96)) * scale_fac)
+            _rotate_sprite_pack(b_sh, b_h, b_a, k * 30.0, float(rng.uniform(0.66, 1.00)) * scale_fac)
             for k in range(12)
         ]
         if bloom_kind == "cherry_blossom":
-            n_blooms = 250
-            c_heart = (214.0, 66.0, 130.0)
-            c_petal = (255.0, 220.0, 238.0)
+            n_blooms = 190
+            c_heart = (210.0, 66.0, 128.0)
+            c_petal = (255, 218.0, 236.0)
             stamen = (255.0, 218.0, 96.0)
         else:
-            n_blooms = 92
+            n_blooms = 76
             c_heart = (156.0, 28.0, 148.0)
             c_petal = (248.0, 132.0, 238.0)
             stamen = (255.0, 226.0, 104.0)
-        bloom_th = float(np.quantile(gap_field, 0.36))
+        bloom_th = float(np.quantile(gap_field, 0.34))
         for _ in range(n_blooms):
             cx = int(rng.integers(0, size))
             cy = int(rng.integers(0, size))
@@ -609,37 +608,15 @@ def synthesize_botanical_leaves_1024(
             jj = rng.uniform(0.92, 1.06, 3)
             cd = tuple(min(255.0, c_heart[c] * float(jj[c])) for c in range(3))
             ch = tuple(min(255.0, c_petal[c] * float(jj[c])) for c in range(3))
-            _stamp_wrapped(sh_s, h_s, a_s, cx, cy, cd, ch, 0.72, 1.00, ao_strength=0.26, stamen_rgb=stamen)
+            _stamp_wrapped(sh_s, h_s, a_s, cx, cy, cd, ch, 0.72, 1.00, ao_strength=0.22, stamen_rgb=stamen)
 
-    # Fine organic leaf-cuticle grain + subtle crystal rainwater-bead specular sparkle!
-    micro = normalize01(fbm((size, size), period=56, octaves=3, seed=seed + 77))
-    c_rgb = np.clip(c_rgb * (0.90 + 0.18 * micro[..., None]), 12.0, 252.0)
-
-    # Sculpted 3D spherical rainwater droplet beads perched on rain-exposed outer leaves!
-    # Adds REAL curved droplet bumps to the normal map & R=4..10 mirror-gloss specs to MERS!
-    drop_field = np.zeros((size, size), dtype=np.float32)
-    drop_r_px = max(3, int(round(5.2 * scale_fac)))
-    dy_g, dx_g = np.mgrid[-drop_r_px : drop_r_px + 1, -drop_r_px : drop_r_px + 1].astype(np.float32)
-    drop_dome = np.sqrt(np.clip(1.0 - (dx_g * dx_g + dy_g * dy_g) / float(drop_r_px * drop_r_px), 0.0, 1.0))
-    n_drops = 240
-    for _ in range(n_drops):
-        dx_c = int(rng.integers(0, size))
-        dy_c = int(rng.integers(0, size))
-        # Only form raindrops on exposed upper-stratum leaves (NOT twigs, NOT sky holes!)
-        if c_a[dy_c, dx_c] < 0.65 or c_h[dy_c, dx_c] < 0.52 or is_twig[dy_c, dx_c]:
-            continue
-        ys = (np.arange(dy_c - drop_r_px, dy_c + drop_r_px + 1)) % size
-        xs = (np.arange(dx_c - drop_r_px, dx_c + drop_r_px + 1)) % size
-        idx = np.ix_(ys, xs)
-        drop_field[idx] = np.maximum(drop_field[idx], drop_dome)
-
-    # Subtle glistening highlight on crystal raindrop crests (strictly neutral on grayscale leaves!)
-    drop_glint = smoothstep(0.62, 0.96, drop_field) * 18.0
-    c_rgb = np.clip(c_rgb + drop_glint[..., None], 12.0, 254.0)
+    # Gentle organic botanical chlorophyll variation (NO high-freq static noise, NO white speckle dots!)
+    soft_n = normalize01(fbm((size, size), period=14, octaves=3, seed=seed + 77))
+    c_rgb = np.clip(c_rgb * (0.93 + 0.13 * soft_n[..., None]), 18.0, 248.0)
 
     # Strict neutral grayscale lock for biome-tinted leaves (R == G == B guaranteed!)
     if is_grayscale_biome:
-        g_avg = np.clip(np.rint(c_rgb[..., 0]), 30, 248).astype(np.float32)
+        g_avg = np.clip(np.rint(c_rgb[..., 0]), 28, 220).astype(np.float32)
         c_rgb[..., 0] = g_avg
         c_rgb[..., 1] = g_avg
         c_rgb[..., 2] = g_avg
@@ -654,38 +631,33 @@ def synthesize_botanical_leaves_1024(
     alpha_u8 = np.full((size, size), 255, dtype=np.uint8) if is_opaque else np.where(opaque, 255, 0).astype(np.uint8)
     albedo = np.concatenate([rgb_final, alpha_u8[..., None]], axis=-1)
 
-    # Deep sculpted 3D DirectX -Y Normal Map (strength=8.8) WITH raised 3D crystal raindrop beads!
-    h_with_drops = np.clip(c_h + 0.16 * drop_field, 0.0, 1.0)
+    # Silky anti-aliased 3D DirectX -Y Normal Map (strength=3.2, radius=1.85 -> ZERO white Fresnel static!)
     h_sm = (
         np.asarray(
-            Image.fromarray(np.clip(h_with_drops * 255.0, 0, 255).astype(np.uint8), mode="L").filter(
-                ImageFilter.GaussianBlur(radius=0.75 * scale_fac)
+            Image.fromarray(np.clip(c_h * 255.0, 0, 255).astype(np.uint8), mode="L").filter(
+                ImageFilter.GaussianBlur(radius=1.85 * scale_fac)
             ),
             dtype=np.float32,
         )
         / 255.0
     )
-    normal = height_to_normal(h_sm, strength=8.8, periodic=True)
+    normal = height_to_normal(h_sm, strength=3.2, periodic=True)
 
-    # v4.3 Natural Sunlit Botanical Cuticle MERS (Crisp Dry Foliage in Sun -> Dramatic Wet Gloss via rain_wet_sheen_5min!):
-    #   - Sunlit outer canopy leaves (h_sm > 0.56): crisp living waxy leaf satin R=44..84 (never plastic-wet in dry sun!)
-    #   - Subtle natural morning dew drops (drop_field > 0.22): gentle dew sheen R=18..28
-    #   - Sheltered inner shaded leaves (h_sm < 0.48): natural botanical matte R=126..172
-    #   - When it rains, dynamic sky-exposed `vibrant_ultra:rain_wet_sheen_5min` (PBR R=2..4) coats exposed treetops
-    #     in mirror-gloss rain sheen and smoothly evaporates over 5 minutes after rain stops!
-    wet_film_n = normalize01(fbm((size, size), period=20, octaves=3, seed=seed + 99))
-    sunlit_outer = smoothstep(0.48, 0.78, h_sm) * smoothstep(0.25, 0.75, wet_film_n * 0.45 + h_sm * 0.55) * (~is_twig)
-    dry_inner_r = np.clip(0.52 + rough_bias + 0.16 * (1.0 - h_sm), 0.48, 0.68)
-    waxy_outer_r = np.clip(0.18 + rough_bias * 0.5 + 0.14 * (1.0 - h_sm), 0.17, 0.34)
-    rough_leaf = dry_inner_r * (1.0 - sunlit_outer) + waxy_outer_r * sunlit_outer
-    rough_leaf = np.where(drop_field > 0.22, np.clip(0.11 - 0.04 * drop_field, 0.07, 0.12), rough_leaf)
-    # Woody inner twigs stay naturally rough dry bark (R=152)
-    rough = np.where(is_twig, 0.60, rough_leaf).astype(np.float32)
+    # Coherent real-life botanical leaf MERS:
+    #   - Smooth damp/waxy sunlit outer leaf blades (h_sm > 0.56): cohesive natural leaf gloss (R=26..58)
+    #   - Sheltered shaded underside & interior canopy (h_sm < 0.48): velvety botanical matte (R=142..182)
+    #   - Woody branches: rough matte bark (R=165)
+    sheen_n = normalize01(fbm((size, size), period=10, octaves=3, seed=seed + 99))
+    outer_wet = smoothstep(0.46, 0.76, h_sm) * smoothstep(0.26, 0.72, sheen_n * 0.45 + h_sm * 0.55) * (~is_twig)
+    inner_r = np.clip(0.56 + rough_bias + 0.16 * (1.0 - h_sm), 0.54, 0.74)
+    outer_r = np.clip(0.11 + rough_bias * 0.4 + 0.12 * (1.0 - h_sm), 0.10, 0.24)
+    rough_leaf = inner_r * (1.0 - outer_wet) + outer_r * outer_wet
+    rough = np.where(is_twig, 0.65, rough_leaf).astype(np.float32)
 
-    # Luminous sunlit Subsurface Scattering (SSS 122..184) so canopies glow warmly in sun & soft overcast!
-    sss_leaf = np.clip(0.48 + sss_boost * 0.5 + 0.22 * h_sm, 0.44, 0.72)
+    # Warm sunlit Subsurface Scattering (SSS 132..188) so real leaves glow green-gold when backlit by the sun!
+    sss_leaf = np.clip(0.52 + sss_boost * 0.5 + 0.22 * h_sm, 0.48, 0.74)
     sss_val = np.where(is_twig, 0.18, sss_leaf)
-    sss = np.where(opaque, sss_val, 0.44).astype(np.float32)
+    sss = np.where(opaque, sss_val, 0.46).astype(np.float32)
 
     mers = pack_mer(
         np.zeros((size, size), dtype=np.float32),

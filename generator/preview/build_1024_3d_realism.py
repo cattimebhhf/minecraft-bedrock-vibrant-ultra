@@ -46,6 +46,7 @@ from generator.preview.nether_end_overhaul_v38 import install_nether_end_overhau
 from generator.preview.new_biomes_pbr import install_new_2025_2026_biome_textures
 from generator.preview.optimize_1024_android_v38 import optimize_1024_for_android_v38
 from generator.preview.rain_wet_foliage_v42 import install_rain_wet_foliage_v42
+from generator.preview.realistic_trees_v44 import install_realistic_trees_v44
 from generator.preview.realism_v34_upgrades import (
     apply_5type_reflections_pass,
     generate_organic_multiscale_caustics,
@@ -60,9 +61,9 @@ PACK_ROOT = PROJECT_ROOT / "pack"
 DIST_DIR = PROJECT_ROOT / "dist"
 STAGE_ROOT = PROJECT_ROOT / "realism_1024_3d_stage"
 
-# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.3 (clean first-tap import on Android!)
-REALISM_HEADER_UUID = "c0585621-aac6-4ab4-b760-584f64745a4d"
-REALISM_MODULE_UUID = "247888f3-0134-4f12-ad77-f6e76cb59fcd"
+# Unique RFC-4122 Version 4 UUIDs for 1024x 3D Realism Edition v4.4 (clean first-tap import on Android!)
+REALISM_HEADER_UUID = "a0d93c7c-4cad-4efb-95ef-0a26b57e4219"
+REALISM_MODULE_UUID = "33ec4089-2d6c-4a5c-ad03-c5b2af1d970a"
 
 _ALREADY_COMPRESSED = {".png", ".jpg", ".jpeg", ".webp", ".zip", ".mcpack"}
 
@@ -468,14 +469,14 @@ def _generate_bushy_leaves(
 
 def _make_round_sun_pair(size: int = 512) -> Tuple[Image.Image, Image.Image]:
     """
-    Create dual-pipeline HD Round Sun textures calibrated to Mojang's exact angular scale:
-      - Mojang's vanilla sun_vv.png (32x32) draws an 8x8 sun (r=0.125 = 25% width).
-      - v3.1 used r=0.40 (3.2x too wide = 10x area!), which blew out into a giant white blob!
-      1. sun_vv.png (Vibrant Visuals): Razor-sharp, perfectly smooth circular incandescent disc
-         at r_disc=0.160 (32% width — natural majestic shader sun!) with subtle limb darkening
-         and a delicate, tightly bounded optical solar corona (alpha peaking 0.22 at rim and
-         dropping strictly to 0.0 outside r=0.32!) so Vibrant Visuals HDR bloom + Mie glare
-         produce realistic incoming solar glow without ever smearing into a square box!
+    Create dual-pipeline HD Round Sun textures calibrated for BOTH Vibrant Visuals & RenderDragon:
+      - CRITICAL BEDROCK FIX (v4.4): Mojang's vanilla `sun_vv.png` has EXACT RGB=[0, 0, 0], A=0
+        outside the solar disc! Any non-zero RGB in alpha==0 pixels renders as a GIANT BRIGHT SQUARE
+        under Vibrant Visuals additive/premultiplied blending!
+      1. sun_vv.png (Vibrant Visuals): Razor-sharp, perfectly circular incandescent solar sphere
+         at r_disc=0.205 (41% width — iconic majestic round sun!) with natural solar limb darkening
+         and a silky, strictly circular golden optical corona tapering smoothly to EXACT [0, 0, 0, 0]
+         well inside the canvas (r <= 0.44, premultiplied RGB = rgb * alpha -> ZERO square corners!).
       2. sun.png (Fancy/Simple additive): Matching crisp circular disc + warm golden corona
          fading cleanly to pure opaque black (0, 0, 0, 255).
     """
@@ -488,38 +489,42 @@ def _make_round_sun_pair(size: int = 512) -> Tuple[Image.Image, Image.Image]:
     # Subtle solar photosphere granulation inside disc
     gran = normalize01(fbm((size, size), period=18, octaves=3, seed=8901))
 
-    # --- 1. sun_vv.png: Crisp anti-aliased circular disc (r=0.160) + tight optical inner corona ---
-    r_disc = 0.160
-    aa_w = 0.009  # ~2.3px crisp anti-aliasing at 512x512
+    # --- 1. sun_vv.png: Crisp anti-aliased round solar sphere (r=0.205) + strictly circular corona ---
+    r_disc = 0.205
+    aa_w = 0.010  # ~2.5px smooth anti-aliasing at 512x512
     disc_alpha = smoothstep(r_disc + aa_w, r_disc - aa_w, r)
 
-    # Delicate inner optical corona strictly bounded to r <= 0.32 (ZERO outer box edge!)
-    corona_outer = 0.32
+    # Smooth strictly circular optical corona fading cleanly to 0.0 by r=0.44 (ZERO box artifacts!)
+    corona_outer = 0.44
     dist_outside = np.maximum(0.0, r - r_disc)
-    corona_falloff = np.exp(-dist_outside / 0.042) * smoothstep(corona_outer, r_disc + 0.03, r)
-    corona_alpha = corona_falloff * 0.22
+    corona_falloff = np.exp(-dist_outside / 0.068) * smoothstep(corona_outer, r_disc + 0.02, r)
+    corona_alpha = corona_falloff * 0.34
 
-    # Warm incandescent white-gold core -> golden solar rim -> soft amber corona
+    # Warm incandescent white-gold core -> rich golden solar rim -> soft amber circular corona
     limb = np.clip(r / r_disc, 0.0, 1.0)
     limb2 = limb * limb
-    in_disc = smoothstep(r_disc + 0.012, r_disc - 0.008, r)
-    vv_r = np.full_like(r, 1.0)
-    vv_g = in_disc * np.clip(0.996 - 0.095 * limb2 + 0.012 * (gran - 0.5), 0.87, 1.0) + (1.0 - in_disc) * 0.90
-    vv_b = in_disc * np.clip(0.955 - 0.310 * limb2 + 0.016 * (gran - 0.5), 0.58, 0.97) + (1.0 - in_disc) * 0.58
+    in_disc = smoothstep(r_disc + 0.014, r_disc - 0.010, r)
+    col_r = np.full_like(r, 1.0)
+    col_g = in_disc * np.clip(0.996 - 0.105 * limb2 + 0.010 * (gran - 0.5), 0.86, 1.0) + (1.0 - in_disc) * 0.86
+    col_b = in_disc * np.clip(0.955 - 0.340 * limb2 + 0.014 * (gran - 0.5), 0.54, 0.97) + (1.0 - in_disc) * 0.48
+
     vv_a = np.where(r <= corona_outer, np.clip(np.maximum(disc_alpha, corona_alpha), 0.0, 1.0), 0.0)
+    # STRICT PREMULTIPLICATION: RGB = 0 wherever alpha == 0 (matches Mojang sun_vv.png -> 100% ROUND!)
+    vv_r = np.where(vv_a > 0.002, col_r * vv_a, 0.0)
+    vv_g = np.where(vv_a > 0.002, col_g * vv_a, 0.0)
+    vv_b = np.where(vv_a > 0.002, col_b * vv_a, 0.0)
+    vv_a = np.where(vv_a > 0.002, vv_a, 0.0)
     sun_vv_rgba = np.stack([vv_r, vv_g, vv_b, vv_a], axis=-1)
     sun_vv_img = Image.fromarray((np.clip(sun_vv_rgba, 0.0, 1.0) * 255.0).astype(np.uint8), mode="RGBA")
 
-    # --- 2. sun.png: Crisp circular disc + warm golden corona + gentle rays on pure black (additive) ---
+    # --- 2. sun.png: Crisp circular disc + warm golden circular corona on pure black (additive) ---
     disc_f = smoothstep(r_disc + 0.012, r_disc - 0.012, r)
-    inner_glow = np.exp(-np.power(r / 0.28, 2.2)) * 0.68
-    outer_glow = np.exp(-np.power(r / 0.56, 1.8)) * 0.28
-    ang = np.arctan2(dy, dx)
-    rays = (0.5 + 0.5 * np.cos(ang * 6.0 + 0.35)) ** 6 * np.exp(-r / 0.42) * 0.14
-    edge_fade = smoothstep(0.96, 0.72, r)
-    f_r = np.clip((disc_f * 1.0 + inner_glow * 1.0 + outer_glow * 0.96 + rays * 1.0) * edge_fade, 0.0, 1.0)
-    f_g = np.clip((disc_f * 0.98 + inner_glow * 0.85 + outer_glow * 0.60 + rays * 0.86) * edge_fade, 0.0, 1.0)
-    f_b = np.clip((disc_f * 0.92 + inner_glow * 0.50 + outer_glow * 0.22 + rays * 0.52) * edge_fade, 0.0, 1.0)
+    inner_glow = np.exp(-np.power(r / 0.33, 2.2)) * 0.65
+    outer_glow = np.exp(-np.power(r / 0.58, 1.8)) * 0.25
+    edge_fade = smoothstep(0.92, 0.62, r)
+    f_r = np.clip((disc_f * 1.0 + inner_glow * 1.0 + outer_glow * 0.96) * edge_fade, 0.0, 1.0)
+    f_g = np.clip((disc_f * 0.98 + inner_glow * 0.85 + outer_glow * 0.60) * edge_fade, 0.0, 1.0)
+    f_b = np.clip((disc_f * 0.92 + inner_glow * 0.50 + outer_glow * 0.22) * edge_fade, 0.0, 1.0)
     f_a = np.ones_like(r)
     sun_fancy_img = Image.fromarray(
         (np.clip(np.stack([f_r, f_g, f_b, f_a], axis=-1), 0.0, 1.0) * 255.0).astype(np.uint8),
@@ -532,7 +537,7 @@ def _make_round_moon_pair(cell_size: int = 256) -> Tuple[Image.Image, Image.Imag
     """
     Create dual-pipeline 8-phase HD Round Moon sheets (4x2 grid = 1024x512):
       1. moon_phases_vv.png (Vibrant Visuals): Crisp round craters & lunar maria matching
-         Mojang's cell scale (r_moon=0.32) with strictly ZERO stray outer alpha.
+         Mojang's cell scale (r_moon=0.32) with strictly ZERO RGB & ZERO alpha outside the moon disc!
       2. moon_phases.png (Fancy/Simple): Matching crisp 8-phase round moon on pure black.
     """
     w, h = cell_size * 4, cell_size * 2
@@ -573,16 +578,16 @@ def _make_round_moon_pair(cell_size: int = 256) -> Tuple[Image.Image, Image.Imag
         mr = np.clip(lum * 0.95, 0.0, 1.0)
         mg = np.clip(lum * 0.97, 0.0, 1.0)
         mb = np.clip(lum * 1.00, 0.0, 1.0)
-        # On Vibrant Visuals, let unlit crescent side become gently translucent so stars shine cleanly!
         vv_alpha = disc_mask * np.clip(0.14 + 0.86 * lit, 0.0, 1.0)
 
         y0, y1 = row * cell_size, (row + 1) * cell_size
         x0, x1 = col * cell_size, (col + 1) * cell_size
 
-        vv_sheet[y0:y1, x0:x1, 0] = np.where(vv_alpha > 0.01, mr, 0.92)
-        vv_sheet[y0:y1, x0:x1, 1] = np.where(vv_alpha > 0.01, mg, 0.95)
-        vv_sheet[y0:y1, x0:x1, 2] = np.where(vv_alpha > 0.01, mb, 1.00)
-        vv_sheet[y0:y1, x0:x1, 3] = vv_alpha
+        # STRICT PREMULTIPLIED RGB=0 outside circular disc -> zero square box on Vibrant Visuals!
+        vv_sheet[y0:y1, x0:x1, 0] = np.where(vv_alpha > 0.005, mr * vv_alpha, 0.0)
+        vv_sheet[y0:y1, x0:x1, 1] = np.where(vv_alpha > 0.005, mg * vv_alpha, 0.0)
+        vv_sheet[y0:y1, x0:x1, 2] = np.where(vv_alpha > 0.005, mb * vv_alpha, 0.0)
+        vv_sheet[y0:y1, x0:x1, 3] = np.where(vv_alpha > 0.005, vv_alpha, 0.0)
 
         fancy_sheet[y0:y1, x0:x1, 0] = mr * disc_mask
         fancy_sheet[y0:y1, x0:x1, 1] = mg * disc_mask
@@ -1653,31 +1658,30 @@ def build_1024_3d_realism_pack() -> Path:
             if isinstance(e, dict) and "pack_path" in e:
                 tint_by_path[e["pack_path"] + ".png"] = e.get("tint_mode", "none")
 
-    # 1. Manifest: v4.3 Phillips Ocean/River Waves, HD Falling Leaves (All Biomes) & Dynamic 5-Min Drying Rain Gloss (<999 MB)
+    # 1. Manifest: v4.4 Zero-Purple Atlas Fix, Real-Life Trees, Wet PBR Puddles, Round Sun & Always-Visible IterationT Black Hole (<999 MB)
     manifest = {
         "format_version": 2,
         "header": {
-            "name": "Vibrant Ultra — 1024x 3D Realism v4.3 (Ocean Waves, Falling Leaves, 5-Min Rain Gloss & 64-1024x)",
+            "name": "Vibrant Ultra — 1024x 3D Realism v4.4 (Zero-Purple, Real Trees, Wet Ground, Round Sun & Black Hole End)",
             "description": (
-                "v4.3 Master Realism Edition (<999 MB): True 56-wave Phillips-spectrum trochoidal ocean water & "
-                "advected turbulent flowing rivers (zero tiling grids!); photorealistic HD falling-leaf PBR particle "
-                "atlases across ALL biomes (512x biome-tinted multi-species leaves, 512x Sakura petals/blossoms, "
-                "256x Pale Oak & Red/Orange/Yellow Poplar); moody overcast rain fog + 512x HD weather.png + "
-                "dynamic rain-only sky-exposed PBR mirror-gloss wet sheen on ground & tree canopies that stays glossy "
-                "in rain and dries cleanly away over 5 minutes (285–305s) after rain stops — PLUS ALL v4.1/v4.2 "
-                "14-species 1024x 3D leaves, God Rays, balanced nights, Nether volcanic smoke + 16f molten lava, "
-                "giant IterationT Black Hole End sky, 3D End Portal/Eye & 5 Android-optimized tiers (64x–1024x)!"
+                "v4.4 Master Realism Edition (<999 MB): Eliminates purple-black textures on Android (log_oak, bedrock, "
+                "glowstone, lava_flow 128x2048 RGBA) via safe 16K/8K terrain atlas caps; real-life 3D furrowed tree "
+                "bark across all 10 wood species + lush anti-aliased 14-species 1024x leaves (zero white noise!); "
+                "visible PBR mirror-gloss wet ground puddles + overcast rain fog + direct horizontal raindrop ripples; "
+                "true 100% round sun & moon on Vibrant Visuals (premultiplied RGB=0 outside disc); ALWAYS-VISIBLE "
+                "giant bright IterationT Gargantua Black Hole + ringed Saturn in The End sky; PLUS 56-wave Phillips "
+                "ocean water, all-biome falling leaves, God Rays, Nether volcanic smoke & 5 tiers (64x–1024x)!"
             ),
             "uuid": REALISM_HEADER_UUID,
-            "version": [4, 3, 0],
+            "version": [4, 4, 0],
             "min_engine_version": [1, 21, 120],
         },
         "modules": [
             {
-                "description": "Vibrant Ultra 1024x 3D Realism v4.3 Ocean Waves, All-Biome Falling Leaves, 5-Min Rain Gloss & 64-1024x Module",
+                "description": "Vibrant Ultra 1024x 3D Realism v4.4 Zero-Purple, Real Trees, Wet Ground, Round Sun & Black Hole End Module",
                 "type": "resources",
                 "uuid": REALISM_MODULE_UUID,
-                "version": [4, 3, 0],
+                "version": [4, 4, 0],
             }
         ],
         "capabilities": ["pbr"],
@@ -2047,11 +2051,16 @@ def build_1024_3d_realism_pack() -> Path:
     v41_stats = install_dimensions_v41_overhaul(STAGE_ROOT)
     print(f"[1024_3d] v4.1 Dimensions, Lava & End Portal installed: {v41_stats}", flush=True)
 
-    # 9g-v42. INSTALL v4.3 PHOTOREALISTIC 512x512 WEATHER.PNG, DYNAMIC RAIN-ONLY SKY-EXPOSED RIPPLES + 5-MIN DRYING
-    #         PBR MIRROR WET GLOSS (`rain_wet_sheen_5min`) & NATURAL DRY-DAY GROUND/BARK PBR CALIBRATION!
-    print("[1024_3d] Installing v4.3 Overcast HD weather.png, 5-Min Drying Rain Wet Gloss & Dry-Day PBR Calibration...", flush=True)
+    # 9g-v44. INSTALL v4.4 REAL-LIFE 3D TREE BARK & CONCENTRIC GROWTH-RING TOPS ACROSS ALL 10 WOOD SPECIES!
+    print("[1024_3d] Synthesizing v4.4 Real-Life 3D Furrowed Tree Bark & Annual Growth-Ring Tops (10 species, 20 PBR sets)...", flush=True)
+    v44_trees_stats = install_realistic_trees_v44(STAGE_ROOT)
+    print(f"[1024_3d] v4.4 Real-Life Tree Bark installed: {v44_trees_stats}", flush=True)
+
+    # 9g-v42. INSTALL v4.4 PHOTOREALISTIC 512x512 WEATHER.PNG, DIRECT HORIZONTAL RAINDROP RIPPLES &
+    #         UNMISTAKABLE PBR MIRROR-GLOSS WET PUDDLES ON OUTDOOR GROUND & SECONDARY BARK!
+    print("[1024_3d] Installing v4.4 Overcast HD weather.png, Direct Rain Ripples & Visible PBR Wet Ground Puddles...", flush=True)
     v42_stats = install_rain_wet_foliage_v42(STAGE_ROOT)
-    print(f"[1024_3d] v4.3 Rain & 5-Min Drying Wet Gloss installed: {v42_stats}", flush=True)
+    print(f"[1024_3d] v4.4 Rain & PBR Wet Ground Puddles installed: {v42_stats}", flush=True)
 
     # 9g-v43. INSTALL v4.3 HD FALLING LEAF PARTICLE ATLASES + PBR _mers.png ACROSS ALL 6 MOJANG BIOME LEAF SYSTEMS!
     print("[1024_3d] Installing v4.3 All-Biome HD Falling Leaf Particle Atlases (Biome-Tinted, Sakura, Pale Oak, 3x Poplars)...", flush=True)
@@ -2159,7 +2168,7 @@ def build_1024_3d_realism_pack() -> Path:
     print(
         f"[1024_3d] Root verified: {root_cnt} PNGs (0 non-POT!) | "
         f"{root_vram_mb} MB ({root_px * 5.33 / (1024**3):.2f} GB) raw RGBA8+mips | "
-        f"Terrain Atlas: {opt_stats['after_atlas_mpx']} Mpx ({opt_stats['atlas_16k_pct']}% of 16K)",
+        f"Stitched Terrain Atlas: {opt_stats['after_atlas_mpx']} Mpx ({opt_stats['atlas_16x8_pct']}% of 16384x8192)",
         flush=True,
     )
 
@@ -2167,25 +2176,34 @@ def build_1024_3d_realism_pack() -> Path:
     sample_dir = PROJECT_ROOT / "previews" / "realism_1024_3d_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
     telemetry = {
-        "version": "4.3.0",
+        "version": "4.4.0",
         "root_1024_vram_mb": root_vram_mb,
         "android_1024_opt": opt_stats,
         "subpacks": subpack_stats,
-        "leaves_v43": leaf_stats,
+        "leaves_v44": leaf_stats,
+        "realistic_trees_v44": v44_trees_stats,
         "rtx_v40": rtx_v40_stats,
-        "dimensions_v41": v41_stats,
-        "rain_5min_gloss_v43": v42_stats,
+        "dimensions_v44": v41_stats,
+        "rain_wet_puddles_v44": v42_stats,
         "falling_leaves_v43": v43_leaves_stats,
         "textures_list_count": len(tl_sorted),
     }
     (sample_dir / "v36_subpack_stats.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
-    (sample_dir / "v43_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
+    (sample_dir / "v44_build_telemetry.json").write_text(json.dumps(telemetry, indent=2) + "\n", encoding="utf-8")
     sky_pano_preview.save(sample_dir / "sky_day_sunset_panorama.png", format="PNG", compress_level=6)
     caustics_256.crop((0, 0, 256, 256)).save(sample_dir / "v34_water_caustics_f0.png", format="PNG")
     Image.fromarray(ws_norm[:256, :256], mode="RGB").save(sample_dir / "v32_water_still_normal_f0.png", format="PNG")
     Image.fromarray(ws_alb[:256, :256], mode="RGBA").save(sample_dir / "v36_water_still_rtx_f0.png", format="PNG")
     for rel, out_n in [
         ("textures/blocks/grass_top.png", "grass_top_1024.png"),
+        ("textures/blocks/log_oak.png", "v44_log_oak_1024.png"),
+        ("textures/blocks/log_birch.png", "v44_log_birch_1024.png"),
+        ("textures/blocks/log_spruce.png", "v44_log_spruce_1024.png"),
+        ("textures/blocks/cherry_log_side.png", "v44_cherry_log_1024.png"),
+        ("textures/blocks/log_oak_top.png", "v44_log_oak_top_512.png"),
+        ("textures/blocks/bedrock.png", "v44_bedrock_512.png"),
+        ("textures/blocks/glowstone.png", "v44_glowstone_1024.png"),
+        ("textures/blocks/cobblestone_mer.png", "v44_cobblestone_mer.png"),
         ("textures/blocks/cherry_leaves.png", "v36_cherry_leaves_1024.png"),
         ("textures/blocks/leaves_oak.png", "v36_leaves_oak_1024.png"),
         ("textures/blocks/leaves_birch.png", "v36_leaves_birch_1024.png"),
@@ -2199,10 +2217,11 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/blocks/yellow_poplar_leaves.png", "v36_yellow_poplar_leaves_1024.png"),
         ("textures/blocks/tallgrass.png", "v35_tallgrass_strip.png"),
         ("textures/blocks/seagrass.png", "v35_seagrass_strip.png"),
-        ("textures/environment/end_sky.png", "v41_end_sky_seamless_1024.png"),
+        ("textures/environment/sun_vv.png", "v44_sun_vv_512.png"),
+        ("textures/environment/end_sky.png", "v44_end_sky_blackhole_1024.png"),
         ("textures/environment/end_flash.png", "v41_end_flash_blackhole_1024.png"),
         ("textures/blocks/lava_still.png", "v41_lava_still_strip.png"),
-        ("textures/blocks/lava_flow.png", "v41_lava_flow_strip.png"),
+        ("textures/blocks/lava_flow.png", "v44_lava_flow_rgba_strip.png"),
         ("textures/blocks/endframe_top.png", "v41_endframe_top_512.png"),
         ("textures/blocks/endframe_side.png", "v41_endframe_side_512.png"),
         ("textures/blocks/endframe_eye.png", "v41_endframe_eye_512.png"),
@@ -2213,7 +2232,6 @@ def build_1024_3d_realism_pack() -> Path:
         ("textures/environment/weather.png", "v42_weather_512.png"),
         ("textures/particle/rain_puddle_ripple.png", "v42_rain_puddle_ripple_strip.png"),
         ("textures/particle/rain_splash_crown.png", "v42_rain_splash_crown_strip.png"),
-        ("textures/particle/rain_wet_gloss.png", "v43_rain_wet_gloss_256.png"),
         ("textures/particle/biome_tinted_leaves_atlas.png", "v43_biome_tinted_leaves_atlas_512.png"),
         ("textures/particle/cherry_petal_atlas.png", "v43_cherry_petal_atlas_512.png"),
     ]:
@@ -2284,7 +2302,7 @@ def build_1024_3d_realism_pack() -> Path:
                 "atmospherics/cherry_grove_atmospherics.json", "water/water.json",
             ):
                 assert f"subpacks/{sub_name}/{vv_req}" in names, f"Missing {vv_req} in subpack {sub_name}!"
-            for sub_lf in ("leaves_oak", "cherry_leaves", "red_poplar_leaves", "orange_poplar_leaves", "yellow_poplar_leaves", "azalea_leaves", "mangrove_leaves", "pale_oak_leaves"):
+            for sub_lf in ("leaves_oak", "cherry_leaves", "red_poplar_leaves", "orange_poplar_leaves", "yellow_poplar_leaves", "azalea_leaves", "mangrove_leaves", "pale_oak_leaves", "log_oak"):
                 with z.open(f"subpacks/{sub_name}/textures/blocks/{sub_lf}.png") as f:
                     assert Image.open(f).size == (exp_sz, exp_sz), f"{sub_name} {sub_lf} expected {exp_sz}x{exp_sz}!"
             with z.open(f"subpacks/{sub_name}/textures/blocks/netherrack.png") as f:
@@ -2300,12 +2318,33 @@ def build_1024_3d_realism_pack() -> Path:
         for vv_req in ("shadows/global.json", "biomes_client.json", "local_lighting/local_lighting.json", "pbr/global.json", "cubemaps/cubemap.json", "fogs/cherry_grove_fog_settings.json", "fogs/cherry_grove_fog_setting.json", "fogs/hell_fog_setting.json", "lighting/global.json", "lighting/end_lighting.json", "lighting/nether_lighting.json", "water/water.json"):
             assert f"subpacks/realism_1024_3d/{vv_req}" in names, f"Missing {vv_req} in realism_1024_3d!"
 
-        # Verify v4.1 Android 1024x Optimization bounds (fits well inside Android 16K atlas <= 55% & <= 2.65 GB VRAM!)
-        assert root_vram_mb <= 2650, f"1024x root VRAM too high for Android! {root_vram_mb} MB > 2650 MB"
-        assert opt_stats["atlas_16k_pct"] <= 55.0, f"1024x terrain atlas exceeded 55% of 16K limit! {opt_stats['atlas_16k_pct']}%"
-        assert opt_stats["hero_1024_blocks"] >= 70, f"Expected >= 70 full 1024x1024 hero blocks, got {opt_stats['hero_1024_blocks']}"
+        # Verify v4.4 ZERO-PURPLE Android Terrain Atlas Safety on BOTH 1024x (16384x8192) AND pro_512x (8192x8192)!
+        assert root_vram_mb <= 2150, f"1024x root VRAM too high for Android! {root_vram_mb} MB > 2150 MB"
+        assert opt_stats["after_atlas_mpx"] <= 88.0, f"1024x stitched terrain atlas exceeded 88 Mpx safe cap! got {opt_stats['after_atlas_mpx']} Mpx"
+        assert opt_stats["atlas_16x8_pct"] <= 66.0, f"1024x stitched terrain atlas exceeded 66% of 16384x8192! got {opt_stats['atlas_16x8_pct']}%"
+        assert 40 <= opt_stats["hero_1024_blocks"] <= 52, f"Expected 40..52 full 1024x1024 hero blocks, got {opt_stats['hero_1024_blocks']}"
 
-        # Verify ALL 14 Hero 1024x1024 Mojang 1.26.70 tree canopies + 32-bit RGBA *_opaque leaves, sandstone_normal, swords & armor!
+        # Also measure exact effective stitched atlas for pro_512x (including inherited root blocks!) -> must fit inside 8192x8192!
+        pro512_px = 0
+        for n in names:
+            if not n.startswith("textures/blocks/") or not n.endswith(".png"):
+                continue
+            bn = Path(n).name.lower()
+            if any(bn.endswith(s) for s in ("_mer.png", "_mers.png", "_normal.png", "_heightmap.png")):
+                continue
+            eff_n = f"subpacks/pro_512x/{n}" if f"subpacks/pro_512x/{n}" in names else n
+            with z.open(eff_n) as bf:
+                bw, bh = Image.open(bf).size
+            if bh > bw and bh % bw == 0 and bh // bw >= 2:
+                tw = bw * 2 if bn in ("lava_flow.png", "water_flow.png", "water_flow_grey.png") else bw
+                pro512_px += tw * tw
+            else:
+                pro512_px += bw * bh
+        pro512_mpx = pro512_px / 1e6
+        assert pro512_mpx <= 48.0, f"pro_512x effective atlas exceeded 48 Mpx safe cap for 8192x8192! got {pro512_mpx:.1f} Mpx"
+        print(f"[1024_3d] Effective stitched atlas verified: 1024x={opt_stats['after_atlas_mpx']} Mpx ({opt_stats['atlas_16x8_pct']}% of 16K×8K) | pro_512x={pro512_mpx:.1f} Mpx ({pro512_mpx/67.108864*100:.1f}% of 8K×8K)!", flush=True)
+
+        # Verify ALL 14 Hero 1024x1024 Mojang 1.26.70 tree canopies + ALL 10 Real-Life 3D Tree Trunks + bedrock/glowstone!
         all_14_tree_leaves = (
             "leaves_oak", "leaves_birch", "leaves_spruce", "leaves_jungle",
             "leaves_acacia", "leaves_big_oak", "cherry_leaves", "pale_oak_leaves",
@@ -2321,8 +2360,16 @@ def build_1024_3d_realism_pack() -> Path:
                 im_op = Image.open(f)
                 assert im_op.mode == "RGBA", f"{lf}_opaque expected 32-bit RGBA parity, got {im_op.mode}!"
                 assert int(np.asarray(im_op)[..., 3].min()) == 255, f"{lf}_opaque must have opaque alpha=255!"
+        for tree_log in ("log_oak", "log_birch", "log_spruce", "log_jungle", "log_acacia", "log_big_oak", "cherry_log_side", "mangrove_log_side", "pale_oak_log_side"):
+            with z.open(f"textures/blocks/{tree_log}.png") as f:
+                assert Image.open(f).size == (1024, 1024), f"v4.4 real tree {tree_log} expected 1024x1024!"
+            assert f"textures/blocks/{tree_log}_mers.png" in names, f"Missing {tree_log}_mers.png!"
+            assert f"textures/blocks/{tree_log}_mer.png" not in names, f"Stale legacy {tree_log}_mer.png found!"
+        with z.open("textures/blocks/bedrock.png") as f:
+            assert Image.open(f).size == (512, 512), "v4.4 sculpted bedrock expected 512x512!"
+        assert "textures/blocks/bedrock_mers.png" in names and "textures/blocks/bedrock_mer.png" not in names
         with z.open("textures/blocks/sandstone_normal.png") as f:
-            assert Image.open(f).size == (1024, 1024), "sandstone_normal expected 1024x1024!"
+            assert Image.open(f).size == (512, 512), "sandstone_normal expected 512x512!"
         with z.open("textures/blocks/red_sandstone_normal.png") as f:
             rs_arr = np.asarray(Image.open(f).convert("RGB"))
             assert float(rs_arr[..., 2].mean()) < 100.0, f"red_sandstone_normal corrupted as normal map! B_mean={rs_arr[..., 2].mean():.1f}"
@@ -2381,7 +2428,7 @@ def build_1024_3d_realism_pack() -> Path:
             wn_arr = np.asarray(Image.open(f).convert("RGB"))
             assert int(wn_arr[..., 0].max() - wn_arr[..., 0].min()) >= 12, "Water normal map must have real liquid ripple relief!"
 
-        # Verify animated grass, seagrass, kelp, corals, pulsing magma, Nether stems & v4.1 16-frame 256x4096 molten lava!
+        # Verify animated grass, seagrass, kelp, corals, pulsing magma, Nether stems & v4.4 RGBA lava_flow!
         fb_list = json.loads(z.read("textures/flipbook_textures.json"))
         fb_tiles = {(e.get("atlas_tile"), e.get("atlas_index")) for e in fb_list}
         for req_tile in [
@@ -2397,7 +2444,8 @@ def build_1024_3d_realism_pack() -> Path:
             ("textures/blocks/tallgrass.png", (256, 4096)),
             ("textures/blocks/seagrass.png", (256, 4096)),
             ("textures/blocks/lava_still.png", (256, 4096)),
-            ("textures/blocks/lava_flow.png", (256, 4096)),
+            ("textures/blocks/lava_flow.png", (128, 2048)),
+            ("textures/blocks/water_flow_grey.png", (128, 2048)),
             ("textures/blocks/kelp_a.png", (128, 2048)),
             ("textures/blocks/coral_plant_blue.png", (128, 2048)),
             ("textures/blocks/magma.png", (256, 768)),
@@ -2405,18 +2453,26 @@ def build_1024_3d_realism_pack() -> Path:
             ("textures/blocks/huge_fungus/warped_stem_side.png", (256, 1280)),
         ]:
             with z.open(strip_p) as f:
-                got_wh = Image.open(f).size
-                assert got_wh == exp_wh, f"{strip_p} expected {exp_wh}, got {got_wh}!"
+                im_s = Image.open(f)
+                assert im_s.size == exp_wh, f"{strip_p} expected {exp_wh}, got {im_s.size}!"
+                if strip_p.endswith("lava_flow.png"):
+                    assert im_s.mode == "RGBA", f"lava_flow.png must be 32-bit RGBA matching Mojang! got {im_s.mode}"
 
-        # Verify v4.1 Single Giant IterationT Black Hole End Sky, Seamless Starry End Sky, 3D End Portal/Eye & Volcanic Smoke Nether!
+        # Verify v4.4 ALWAYS-VISIBLE Giant IterationT Black Hole End Sky (seam-free borders!), End Portal/Eye & Volcanic Smoke Nether!
         with z.open("textures/environment/end_sky.png") as f:
             es_im = Image.open(f).convert("RGB")
             assert es_im.size == (1024, 1024), "end_sky must be 1024x1024!"
-            es_lum = float(np.asarray(es_im, dtype=np.float32).mean())
-            assert 22.0 <= es_lum <= 68.0, f"end_sky starry deep-space luminance out of sweet spot! mean_lum={es_lum:.1f}"
+            es_arr = np.asarray(es_im, dtype=np.float32)
+            es_lum = float(es_arr.mean())
+            assert 58.0 <= es_lum <= 135.0, f"v4.4 end_sky with Black Hole luminance out of sweet spot! mean_lum={es_lum:.1f}"
+            assert float(es_arr.max()) >= 245.0, "end_sky must contain blazing white-gold Black Hole photon ring!"
+            # Seam-free cube border check (all 4 borders match uniformly -> zero white cube seam lines!)
+            edge_vals = np.concatenate([es_arr[0, :], es_arr[-1, :], es_arr[:, 0], es_arr[:, -1]], axis=0)
+            assert float(edge_vals.max() - edge_vals.min()) <= 42.0 and float(es_arr[0, :].max(axis=0).max() - es_arr[0, :].min(axis=0).min()) <= 42.0
+            assert float(es_arr[0, :, 0].max() - es_arr[0, :, 0].min()) <= 4.0, "end_sky top edge must be uniform seam-free!"
         with z.open("textures/environment/end_flash.png") as f:
             ef_im = Image.open(f).convert("RGBA")
-            assert ef_im.size == (1024, 1024), "v4.1 giant IterationT Black Hole end_flash must be 1024x1024!"
+            assert ef_im.size == (1024, 1024), "v4.4 giant IterationT Black Hole end_flash must be 1024x1024!"
             ef_arr = np.asarray(ef_im)
             assert int(ef_arr[0, 0, 3]) == 0 and int(ef_arr[0, 0, :3].max()) == 0, "end_flash corners must be RGB=0, A=0!"
             assert int(ef_arr[..., 3].max()) == 255 and int(ef_arr[512, 512, 3]) == 255, "end_flash center event horizon must be opaque!"
@@ -2426,25 +2482,29 @@ def build_1024_3d_realism_pack() -> Path:
             assert Image.open(f).size == (512, 512), "entity/end_portal starfield must be 512x512!"
         for end_512 in ("blocks/endframe_top", "blocks/endframe_side", "blocks/endframe_eye", "blocks/dragon_egg", "blocks/end_portal", "items/ender_eye", "items/ender_pearl"):
             with z.open(f"textures/{end_512}.png") as f:
-                assert Image.open(f).size == (512, 512), f"v4.1 {end_512} expected 512x512!"
+                assert Image.open(f).size == (512, 512), f"v4.4 {end_512} expected 512x512!"
         with z.open("textures/blocks/endframe_side.png") as f:
             efs = np.asarray(Image.open(f).convert("RGBA"))
             assert int(efs[0, 256, 3]) == 0 and int(efs[400, 256, 3]) == 255, "endframe_side must keep vanilla 3/16 transparent top!"
         with z.open("textures/blocks/endframe_eye.png") as f:
             efe = np.asarray(Image.open(f).convert("RGBA"))
             assert int(efe[10, 10, 3]) == 0 and int(efe[480, 256, 3]) == 0 and int(efe[256, 256, 3]) == 255, "endframe_eye must keep exact vanilla [4..12, 0..12]/16 UV mask!"
-        for ne_hero in ("netherrack", "crimson_nylium_top", "warped_nylium_top", "soul_sand", "blackstone", "polished_blackstone_bricks", "gilded_blackstone", "glowstone", "shroomlight", "crying_obsidian", "end_stone", "end_bricks", "purpur_block"):
-            with z.open(f"textures/blocks/{ne_hero}.png") as f:
-                assert Image.open(f).size == (1024, 1024), f"v4.1 hero {ne_hero} expected 1024x1024!"
-            assert f"textures/blocks/{ne_hero}_mer.png" not in names, f"Stale orphan {ne_hero}_mer.png found!"
+        for ne_1024 in ("netherrack", "glowstone", "obsidian", "end_stone", "end_bricks"):
+            with z.open(f"textures/blocks/{ne_1024}.png") as f:
+                assert Image.open(f).size == (1024, 1024), f"v4.4 hero {ne_1024} expected 1024x1024!"
+            assert f"textures/blocks/{ne_1024}_mer.png" not in names, f"Stale orphan {ne_1024}_mer.png found!"
+        for ne_512 in ("crimson_nylium_top", "warped_nylium_top", "soul_sand", "blackstone", "polished_blackstone_bricks", "gilded_blackstone", "shroomlight", "crying_obsidian", "purpur_block"):
+            with z.open(f"textures/blocks/{ne_512}.png") as f:
+                assert Image.open(f).size == (512, 512), f"v4.4 hero {ne_512} expected 512x512!"
+            assert f"textures/blocks/{ne_512}_mer.png" not in names, f"Stale orphan {ne_512}_mer.png found!"
 
         nlit = json.loads(z.read("lighting/nether_lighting.json"))["minecraft:lighting_settings"]
         assert nlit["ambient"]["illuminance"] >= 0.72, "Nether ambient must stay clearly visible (>=0.72)!"
         assert nlit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.0"] >= 100.0, "Nether sun illuminance must be >=100!"
         elit = json.loads(z.read("lighting/end_lighting.json"))["minecraft:lighting_settings"]
         assert elit["directional_lights"]["orbital"]["sun"]["illuminance"]["0.0"] >= 120.0, "End sun illuminance must be >=120!"
-        assert elit["ambient"]["illuminance"] >= 0.42, "End ambient must be bright (>=0.42)!"
-        assert elit["sky"]["intensity"] >= 0.85, "End sky.intensity must be bright (>=0.85)!"
+        assert elit["ambient"]["illuminance"] >= 0.45, "End ambient must be bright (>=0.45)!"
+        assert elit["sky"]["intensity"] >= 1.05, "End sky.intensity must showcase always-visible Black Hole (>=1.05)!"
         assert elit["directional_lights"]["flash"]["illuminance"] >= 60.0, "End IterationT Black Hole flash illuminance must be >=60!"
 
         for nfog_p in ("fogs/nether_wastes_fog_settings.json", "fogs/hell_fog_setting.json"):
@@ -2453,19 +2513,22 @@ def build_1024_3d_realism_pack() -> Path:
             assert nfog["distance"]["air"]["fog_start"] <= 12.0 and nfog["distance"]["air"]["fog_end"] <= 82.0, f"{nfog_p} volcanic smoke must envelop midrange!"
             assert nfog["volumetric"]["media_coefficients"]["air"]["absorption"][0] >= 0.025, f"{nfog_p} must include charcoal smoke absorption!"
         efog = json.loads(z.read("fogs/the_end_fog_settings.json"))["minecraft:fog_settings"]
-        assert efog["distance"]["air"]["fog_start"] >= 0.85, "End fog_start should keep Black Hole sky clear!"
+        assert efog["distance"]["air"]["fog_start"] >= 0.90, "End fog_start should keep always-visible Black Hole sky crystal clear!"
 
         # Verify clouds.png is 100% transparent (ZERO duplicate vanilla clouds!)
         with z.open("textures/environment/clouds.png") as f:
             c_arr = np.asarray(Image.open(f).convert("RGBA"))
             assert int(c_arr[..., 3].max()) == 0, "clouds.png must be 100% transparent!"
 
-        # Verify sun_vv.png is properly scaled & has zero alpha outside corona_outer
+        # Verify sun_vv.png & moon_phases_vv.png are STRICTLY premultiplied [0,0,0,0] outside round disc (ZERO square box!)
         with z.open("textures/environment/sun_vv.png") as f:
             s_arr = np.asarray(Image.open(f).convert("RGBA"))
-            assert int(s_arr[0, 0, 3]) == 0 and int(s_arr[0, -1, 3]) == 0, "sun_vv corners must be alpha=0!"
+            assert s_arr[0, 0].tolist() == [0, 0, 0, 0] and s_arr[0, -1].tolist() == [0, 0, 0, 0], f"sun_vv corners must be EXACT [0,0,0,0]! got {s_arr[0,0].tolist()}"
             assert int(s_arr[256, 256, 3]) == 255, "sun_vv center must be opaque!"
-            assert int(s_arr[256, 40, 3]) == 0, "sun_vv outer margin must be alpha=0!"
+            assert s_arr[256, 18].tolist() == [0, 0, 0, 0], f"sun_vv outer margin must be EXACT [0,0,0,0]! got {s_arr[256,18].tolist()}"
+        with z.open("textures/environment/moon_phases_vv.png") as f:
+            m_arr = np.asarray(Image.open(f).convert("RGBA"))
+            assert m_arr[0, 0].tolist() == [0, 0, 0, 0] and m_arr[0, -1].tolist() == [0, 0, 0, 0], f"moon_phases_vv corners must be EXACT [0,0,0,0]! got {m_arr[0,0].tolist()}"
 
         # Verify water_caustics.png + v4.1 items registered in textures_list.json
         tlist = json.loads(z.read("textures/textures_list.json"))
@@ -2670,8 +2733,8 @@ def build_1024_3d_realism_pack() -> Path:
         gl_m = _load_block_mers("glowstone")
         assert float(gl_m[..., 1].mean()) >= 170.0, f"RTX glowstone emissive too dim: {gl_m[..., 1].mean():.1f}"
 
-        # Verify v4.3 Moody Overcast Rain Fog, 512x512 HD weather.png, Dynamic 5-Min Drying Rain Wet Gloss,
-        # All 6 Biome Falling Leaf Particle PBR Atlases & Natural Dry-Day Calibration!
+        # Verify v4.4 Moody Overcast Rain Fog, 512x512 HD weather.png, Direct Horizontal Raindrop Ripples,
+        # All 6 Biome Falling Leaf Particle PBR Atlases & Real Visible PBR Wet Mirror-Gloss Ground Puddles!
         for w_fog_p in ("fogs/default_fog_settings.json", "fogs/default_fog_setting.json", "fogs/forest_fog_settings.json", "fogs/cherry_grove_fog_settings.json"):
             wf = json.loads(z.read(w_fog_p))["minecraft:fog_settings"]
             assert wf["distance"]["weather"]["fog_end"] <= 0.50, f"{w_fog_p}: weather fog_end too bright/far!"
@@ -2689,11 +2752,6 @@ def build_1024_3d_realism_pack() -> Path:
             assert Image.open(f).size == (128, 1024), "rain_puddle_ripple.png expected 128x1024 (8 frames)!"
         with z.open("textures/particle/rain_splash_crown.png") as f:
             assert Image.open(f).size == (128, 512), "rain_splash_crown.png expected 128x512 (4 frames)!"
-        with z.open("textures/particle/rain_wet_gloss.png") as f:
-            assert Image.open(f).size == (256, 256), "rain_wet_gloss.png expected 256x256!"
-        with z.open("textures/particle/rain_wet_gloss_mers.png") as f:
-            gm = np.asarray(Image.open(f), dtype=np.float32)
-            assert float(gm[..., 2].max()) <= 5.0, f"rain_wet_gloss_mers must be mirror-gloss R<=5! got {gm[..., 2].max()}"
 
         # Verify ALL 6 Falling Leaf Particle Atlases + PBR _mers.png + .texture_set.json + JSONs!
         for fl_atlas, exp_sz, must_gray in [
@@ -2717,29 +2775,22 @@ def build_1024_3d_realism_pack() -> Path:
                 fl_m = Image.open(f)
                 assert fl_m.size == (exp_sz, exp_sz), f"{fl_atlas}_mers expected {exp_sz}x{exp_sz}!"
 
-        for req_p in ("textures/environment/weather", "textures/particle/rain_puddle_ripple", "textures/particle/rain_splash_crown", "textures/particle/rain_wet_gloss"):
+        for req_p in ("textures/environment/weather", "textures/particle/rain_puddle_ripple", "textures/particle/rain_splash_crown"):
             assert req_p in tlist, f"{req_p} missing from textures_list.json!"
 
         rs_j = json.loads(z.read("particles/rain_splash.json"))["particle_effect"]
         assert rs_j["description"]["identifier"] == "minecraft:rain_splash_particle"
         assert rs_j["description"]["basic_render_parameters"]["material"] == "particles_blend"
-        seq = rs_j["events"]["spawn_rain_wetness"]["sequence"]
-        assert seq[0]["particle_effect"]["effect"] == "vibrant_ultra:rain_wet_puddle"
-        assert seq[1]["randomize"][0]["particle_effect"]["effect"] == "vibrant_ultra:rain_wet_sheen_5min"
+        assert rs_j["description"]["basic_render_parameters"]["texture"] == "textures/particle/rain_puddle_ripple"
+        assert rs_j["components"]["minecraft:particle_appearance_billboard"]["facing_camera_mode"] == "emitter_transform_xz"
 
         rp_j = json.loads(z.read("particles/rain_wet_puddle.json"))["particle_effect"]
         assert rp_j["description"]["identifier"] == "vibrant_ultra:rain_wet_puddle"
-        assert "minecraft:emitter_rate_manual" in rp_j["components"], "rain_wet_puddle must use emitter_rate_manual for type=particle!"
+        assert "minecraft:emitter_rate_manual" in rp_j["components"], "rain_wet_puddle must use emitter_rate_manual!"
         assert rp_j["components"]["minecraft:particle_appearance_billboard"]["facing_camera_mode"] == "emitter_transform_xz"
 
-        r5_j = json.loads(z.read("particles/rain_wet_sheen_5min.json"))["particle_effect"]
-        assert r5_j["description"]["identifier"] == "vibrant_ultra:rain_wet_sheen_5min"
-        assert "minecraft:emitter_rate_manual" in r5_j["components"], "rain_wet_sheen_5min must use emitter_rate_manual!"
-        assert "285" in str(r5_j["components"]["minecraft:particle_lifetime_expression"]["max_lifetime"]), "rain_wet_sheen_5min must last ~5 min (285..305s)!"
-        assert r5_j["components"]["minecraft:particle_appearance_billboard"]["facing_camera_mode"] == "emitter_transform_xz"
-
         req_particles = (
-            "rain_splash.json", "rain_wet_puddle.json", "rain_wet_sheen_5min.json",
+            "rain_splash.json", "rain_wet_puddle.json",
             "biome_tinted_leaves_particle.json", "cherry_leaves_particle.json", "pale_oak_leaves_particle.json",
             "red_poplar_leaves_particle.json", "orange_poplar_leaves_particle.json", "yellow_poplar_leaves_particle.json",
         )
@@ -2747,14 +2798,22 @@ def build_1024_3d_realism_pack() -> Path:
             for pf in req_particles:
                 assert f"subpacks/{sp_name}/particles/{pf}" in names, f"Missing particles/{pf} in {sp_name}!"
 
-        # Verify natural dry-day calibration (dry ground/leaves/bark aren't permanently soaking wet in dry sun!)
+        # Verify v4.4 REAL VISIBLE WET PBR PUDDLES on ground & rain-sheen on real-life trees!
         oak_m = _load_block_mers("leaves_oak")
-        assert 40.0 <= float(np.percentile(oak_m[..., 2], 25)) <= 115.0, f"Dry leaves_oak outer waxy satin out of range: p25={np.percentile(oak_m[..., 2], 25):.1f}"
-        assert float(np.percentile(oak_m[..., 2], 85)) >= 120.0, f"Dry leaves_oak inner canopy must stay matte: p85={np.percentile(oak_m[..., 2], 85):.1f}"
+        assert float(np.percentile(oak_m[..., 2], 20)) <= 78.0, f"v4.4 leaves_oak outer waxy sheen too rough: p20={np.percentile(oak_m[..., 2], 20):.1f}"
+        assert float(np.percentile(oak_m[..., 2], 85)) >= 130.0, f"v4.4 leaves_oak inner canopy must stay velvety matte: p85={np.percentile(oak_m[..., 2], 85):.1f}"
+        with z.open("textures/blocks/leaves_oak.png") as f:
+            oak_alb = np.asarray(Image.open(f))
+            assert int(oak_alb[..., 0].max()) <= 225, f"v4.4 leaves_oak must avoid bleached white static highlights! max={oak_alb[..., 0].max()}"
         cob_m = _load_block_mers("cobblestone")
-        assert float(cob_m[..., 2].mean()) >= 110.0, f"Dry cobblestone should look natural matte in sun! mean={cob_m[..., 2].mean():.1f}"
+        assert float(np.percentile(cob_m[..., 2], 18)) <= 14.0, f"v4.4 cobblestone must have mirror-gloss wet puddles (p18<=14)! got {np.percentile(cob_m[..., 2], 18):.1f}"
+        assert float(np.percentile(cob_m[..., 2], 85)) >= 130.0, f"v4.4 cobblestone dry stones must stay matte (p85>=130)! got {np.percentile(cob_m[..., 2], 85):.1f}"
+        gr_m = _load_block_mers("grass_top")
+        assert float(np.percentile(gr_m[..., 2], 15)) <= 16.0, f"v4.4 grass_top must have wet micro-puddles (p15<=16)! got {np.percentile(gr_m[..., 2], 15):.1f}"
+        assert float(np.percentile(gr_m[..., 2], 85)) >= 140.0, f"v4.4 grass_top dry turf must stay matte (p85>=140)! got {np.percentile(gr_m[..., 2], 85):.1f}"
         log_m = _load_block_mers("log_oak")
-        assert float(log_m[..., 2].mean()) >= 125.0, f"Dry log_oak should look natural matte in sun! mean={log_m[..., 2].mean():.1f}"
+        assert float(np.percentile(log_m[..., 2], 12)) <= 38.0, f"v4.4 log_oak must have damp rain-runoff gloss channels! p12={np.percentile(log_m[..., 2], 12):.1f}"
+        assert float(np.percentile(log_m[..., 2], 80)) >= 145.0, f"v4.4 log_oak bark crevices must stay matte! p80={np.percentile(log_m[..., 2], 80):.1f}"
 
         total_files = len(names)
 

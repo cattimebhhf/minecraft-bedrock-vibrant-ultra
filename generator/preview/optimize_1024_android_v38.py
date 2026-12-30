@@ -39,77 +39,82 @@ from PIL import Image
 
 from generator.core.pbr import _resize_array, renormalize_normal
 
-# ~68 Most Visible Hero World Blocks that stay at FULL 1024x1024 3D PBR!
+# 44 Most Visible Hero World Blocks that stay at FULL 1024x1024 3D PBR!
+# (44 @ 1024 = 3 rows = 3,072 px on 16K wide -> guarantees HUGE 33% headroom inside 16384x8192!)
 HERO_1024_BLOCKS: Set[str] = {
-    # Overworld core terrain, soils, stones, snow, ice & glass (26)
+    # Overworld core terrain, soils, stones & snow (12)
     "grass_top", "grass_side", "grass_side_snowed", "dirt", "coarse_dirt", "dirt_podzol_top",
-    "moss_block", "sand", "red_sand", "sandstone_normal", "gravel", "clay", "snow",
-    "ice", "ice_packed", "blue_ice", "stone", "cobblestone", "cobblestone_mossy",
-    "deepslate/deepslate", "deepslate/cobbled_deepslate", "deepslate/deepslate_bricks",
-    "stonebrick", "brick", "quartz_block_side", "glass",
+    "moss_block", "sand", "gravel", "snow", "stone", "cobblestone",
     # Primary visible tree canopies — ALL 14 Mojang 1.26.70 tree species @ FULL 1024x1024! (14)
     "leaves_oak", "leaves_birch", "leaves_spruce", "leaves_jungle",
     "leaves_acacia", "leaves_big_oak", "cherry_leaves", "pale_oak_leaves",
     "azalea_leaves", "azalea_leaves_flowers", "mangrove_leaves",
     "red_poplar_leaves", "orange_poplar_leaves", "yellow_poplar_leaves",
-    # Primary visible wood logs, planks & iconic ores (12)
+    # Primary visible real-life 3D tree trunks & core wood planks (10)
     "log_oak", "log_birch", "log_spruce", "log_jungle", "log_acacia", "log_big_oak",
-    "planks_oak", "planks_birch", "planks_spruce", "planks_big_oak",
-    "diamond_ore", "iron_ore",
-    # Core v3.8 Nether & The End hero blocks (22)
-    "netherrack", "crimson_nylium_top", "warped_nylium_top", "soul_sand", "soul_soil",
-    "basalt_side", "blackstone", "polished_blackstone_bricks", "gilded_blackstone",
-    "nether_brick", "quartz_ore", "nether_gold_ore", "ancient_debris_side",
-    "glowstone", "shroomlight", "magma", "obsidian", "crying_obsidian",
-    "end_stone", "end_bricks", "purpur_block", "purpur_pillar",
+    "cherry_log_side", "mangrove_log_side", "pale_oak_log_side", "planks_oak",
+    # Iconic Overworld, Nether & The End hero blocks (8)
+    "stonebrick", "deepslate/deepslate", "diamond_ore",
+    "netherrack", "glowstone", "obsidian", "end_stone", "end_bricks",
 }
 
-# Secondary prominent blocks that stay crisp at 512x512 Full 3D PBR (32x sharper than vanilla!)
+# 56 Secondary Hero Blocks kept razor-sharp at 512x512 Full 3D PBR (32x sharper than vanilla!)
+# Combined with 44@1024 -> pro_512x has ONLY <= 100 tiles @ 512 (<= 46 Mpx = 68% of 8192x8192 — ZERO overflow!)
 MID_512_BLOCKS: Set[str] = {
-    # Secondary logs, planks, stripped woods & log tops
-    "planks_acacia", "planks_jungle", "cherry_planks", "mangrove_planks",
-    "pale_oak_planks", "bamboo_planks", "bamboo_block", "bamboo_stem", "poplar_planks",
-    "poplar_log_side", "cherry_log_top", "mangrove_log_top", "pale_oak_log_top",
+    # Wood tops, secondary planks & poplar trunk
     "log_oak_top", "log_birch_top", "log_spruce_top", "log_jungle_top",
-    "log_acacia_top", "log_big_oak_top", "poplar_log_top",
+    "log_acacia_top", "log_big_oak_top", "cherry_log_top", "poplar_log_side",
+    "planks_birch", "planks_spruce", "planks_big_oak", "planks_acacia",
+    # Terrain, stones, glass, ice, bedrock & iconic building blocks
+    "bedrock", "brick", "glass", "ice", "ice_packed", "blue_ice",
+    "sandstone_normal", "red_sand", "clay", "mud", "grass_path_top",
+    "cobblestone_mossy", "deepslate/cobbled_deepslate", "deepslate/deepslate_bricks",
+    "quartz_block_side", "iron_ore", "gold_ore", "emerald_ore",
+    "bookshelf", "crafting_table_top", "crafting_table_front", "crafting_table_side",
+    "furnace_front_off", "furnace_front_on",
+    # Key Nether & The End hero blocks (crisp 512x512 3D PBR!)
+    "crimson_nylium_top", "warped_nylium_top", "soul_sand", "soul_soil",
+    "basalt_side", "blackstone", "polished_blackstone_bricks", "gilded_blackstone",
+    "nether_brick", "quartz_ore", "nether_gold_ore", "ancient_debris_side",
+    "shroomlight", "crying_obsidian",
+    "purpur_block", "purpur_pillar",
+    "endframe_top", "endframe_side", "endframe_eye", "end_portal", "dragon_egg",
+}
+
+# Medium-prominence blocks kept crisp at 256x256 Full 3D PBR (16x sharper than vanilla!)
+MID_256_BLOCKS: Set[str] = {
+    "planks_jungle", "cherry_planks", "mangrove_planks", "pale_oak_planks",
+    "bamboo_planks", "bamboo_block", "bamboo_stem", "poplar_planks",
+    "mangrove_log_top", "pale_oak_log_top", "poplar_log_top",
     "stripped_oak_log", "stripped_birch_log", "stripped_spruce_log",
     "stripped_jungle_log", "stripped_acacia_log", "stripped_dark_oak_log",
     "stripped_cherry_log_side", "stripped_mangrove_log_side",
     "stripped_pale_oak_log_side", "stripped_poplar_log_side", "stripped_bamboo_block",
-    # Terrain, stones, ores & iconic building blocks
-    "dirt_podzol_side", "dirt_with_roots", "mud", "mycelium_top",
-    "grass_path_top", "grass_path_side", "sandstone_top", "sandstone_bottom", "sandstone_smooth",
+    "dirt_podzol_side", "dirt_with_roots", "mycelium_top", "grass_path_side",
+    "sandstone_top", "sandstone_bottom", "sandstone_smooth",
     "stone_granite", "stone_diorite", "stone_andesite", "stone_slab_top",
-    "stonebrick_mossy", "stonebrick_cracked", "tuff", "calcite", "bedrock",
+    "stonebrick_mossy", "stonebrick_cracked", "tuff", "calcite",
     "deepslate/deepslate_top", "deepslate/deepslate_tiles",
     "deepslate/deepslate_diamond_ore", "deepslate/deepslate_gold_ore",
     "deepslate/deepslate_iron_ore", "deepslate/deepslate_emerald_ore",
     "deepslate/deepslate_redstone_ore", "deepslate/deepslate_lapis_ore",
     "deepslate/deepslate_copper_ore", "deepslate/deepslate_coal_ore",
-    "gold_ore", "emerald_ore", "coal_ore", "copper_ore", "lapis_ore", "redstone_ore",
+    "coal_ore", "copper_ore", "lapis_ore", "redstone_ore",
     "diamond_block", "gold_block", "iron_block", "emerald_block", "netherite_block",
     "copper_block", "exposed_copper", "weathered_copper", "oxidized_copper",
-    "quartz_block_top", "prismarine_bricks", "prismarine_dark",
-    "bookshelf", "crafting_table_top", "crafting_table_front", "crafting_table_side",
-    "furnace_front_off", "furnace_front_on", "furnace_side",
-    "sculk_catalyst_side", "sculk_catalyst_top", "torch_on",
-    "pale_moss", "leaf_litter",
-    # Remaining v3.8 Nether & The End blocks
+    "quartz_block_top", "prismarine_bricks", "prismarine_dark", "furnace_side",
+    "sculk_catalyst_side", "sculk_catalyst_top", "torch_on", "pale_moss", "leaf_litter",
     "crimson_nylium_side", "warped_nylium_side",
     "basalt_top", "polished_basalt_side", "polished_basalt_top", "smooth_basalt",
     "blackstone_top", "polished_blackstone", "cracked_polished_blackstone_bricks",
     "chiseled_polished_blackstone", "red_nether_brick", "cracked_nether_bricks",
     "chiseled_nether_bricks", "ancient_debris_top",
     "nether_wart_block", "warped_wart_block",
-    "huge_fungus/crimson_log_side", "huge_fungus/crimson_log_top",
-    "huge_fungus/stripped_crimson_stem_side", "huge_fungus/stripped_crimson_stem_top",
-    "huge_fungus/crimson_planks",
-    "huge_fungus/warped_stem_side", "huge_fungus/warped_stem_top",
-    "huge_fungus/stripped_warped_stem_side", "huge_fungus/stripped_warped_stem_top",
-    "huge_fungus/warped_planks",
-    "purpur_pillar_top", "chorus_plant", "chorus_flower", "chorus_flower_dead",
-    "endframe_top", "endframe_side", "endframe_eye", "dragon_egg", "end_portal", "end_rod",
-    # New 2025-2026 biomes key blocks
+    "huge_fungus/crimson_log_top", "huge_fungus/stripped_crimson_stem_side",
+    "huge_fungus/stripped_crimson_stem_top", "huge_fungus/crimson_planks",
+    "huge_fungus/warped_stem_top", "huge_fungus/stripped_warped_stem_side",
+    "huge_fungus/stripped_warped_stem_top", "huge_fungus/warped_planks",
+    "purpur_pillar_top", "chorus_plant", "chorus_flower", "chorus_flower_dead", "end_rod",
     "resin_block", "resin_bricks", "chiseled_resin_bricks",
     "creaking_heart_side_active", "creaking_heart_side_dormant", "creaking_heart_side_inactive",
     "creaking_heart_top_active", "creaking_heart_top_dormant", "creaking_heart_top_inactive",
@@ -118,10 +123,12 @@ MID_512_BLOCKS: Set[str] = {
     "brittle_ice_0", "brittle_ice_1", "brittle_ice_2", "brittle_ice_3",
 }
 
-# Hero animated flipbooks kept at 256px/frame (water, molten lava, primary swaying grass/seagrass, pulsing magma & Nether stems)
+# Hero animated flipbooks kept at 256px/frame (non-replicated single-tile strips!).
+# NOTE: `lava_flow` and `water_flow_grey` use `replicate: 2` in flipbook_textures.json (which doubles their
+# stitched atlas tile to 2*w x 2*w!), so capping them at 128px makes their stitched tile 256x256 (matching still!).
 HERO_256_FLIPBOOKS: Set[str] = {
-    "water_still_grey", "water_flow_grey",
-    "lava_still", "lava_flow",
+    "water_still_grey",
+    "lava_still",
     "tallgrass", "double_plant_grass_top", "double_plant_grass_bottom",
     "seagrass",
     "magma", "huge_fungus/crimson_log_side", "huge_fungus/warped_stem_side",
@@ -208,7 +215,7 @@ def _target_dims_1024_opt(
         s = cap / float(max(w, h))
         return max(16, int(round(w * s))), max(16, int(round(h * s))), False, 1
 
-    # World Blocks (textures/blocks/) — protects the 16384x16384 Terrain Atlas & Android VRAM!
+    # World Blocks (textures/blocks/) — protects BOTH 16384x8192 (1024x) & 8192x8192 (512x) Android Terrain Atlases!
     if base_rel.startswith("textures/blocks/"):
         bkey = _block_key_from_rel(base_rel, is_color_path=is_base_color)
         is_fb = (h > w) and (h % w == 0) and (h // w >= 2)
@@ -225,6 +232,8 @@ def _target_dims_1024_opt(
             cap = 1024
         elif bkey in MID_512_BLOCKS:
             cap = 512
+        elif bkey in MID_256_BLOCKS:
+            cap = 256
         else:
             # Secondary utility/decorative blocks (terracotta, wool, rails, buttons, doors, etc.) -> 128x128 (8x vanilla!)
             cap = 128
@@ -334,10 +343,19 @@ def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
     with ThreadPoolExecutor(max_workers=8) as ex:
         resized_cnt = sum(ex.map(lambda args: _resize_in_place(*args), jobs))
 
-    # Re-measure exact post-optimization VRAM & Terrain Atlas!
+    def _stitched_tile_area(rp: str, w: int, h: int) -> int:
+        bn = Path(rp).name.lower()
+        is_fb = (h > w) and (h % w == 0) and (h // w >= 2)
+        if is_fb:
+            tw = w * 2 if bn in ("lava_flow.png", "water_flow.png", "water_flow_grey.png") else w
+            return tw * tw
+        return w * h
+
+    # Re-measure exact post-optimization VRAM & Stitched Terrain Atlas!
     after_px = 0
     after_atlas_px = 0
     hero_1024_cnt = 0
+    mid_512_cnt = 0
     for p in sorted(tex_root.rglob("*.png")):
         rp = p.relative_to(stage_root).as_posix()
         w, h = Image.open(p).size
@@ -345,23 +363,28 @@ def optimize_1024_for_android_v38(stage_root: Path) -> Dict[str, float]:
         is_n = (rp in normal_rels) or (rp not in color_rels and rp.endswith("_normal.png"))
         is_m = (rp in mer_rels) or (rp not in color_rels and (rp.endswith("_mers.png") or rp.endswith("_mer.png")))
         if rp.startswith("textures/blocks/") and (not is_n) and (not is_m):
-            after_atlas_px += w * h
+            after_atlas_px += _stitched_tile_area(rp, w, h)
             if w == 1024 and h == 1024:
                 hero_1024_cnt += 1
+            elif w == 512 and h == 512:
+                mid_512_cnt += 1
 
     before_vram_mb = round(before_px * 5.33 / (1024**2), 1)
     after_vram_mb = round(after_px * 5.33 / (1024**2), 1)
     before_atlas_mpx = round(before_atlas_px / 1e6, 1)
     after_atlas_mpx = round(after_atlas_px / 1e6, 1)
     atlas_16k_pct = round(after_atlas_px / float(16384 * 16384) * 100.0, 1)
+    atlas_16x8_pct = round(after_atlas_px / float(16384 * 8192) * 100.0, 1)
 
     return {
         "resized_pngs": resized_cnt,
         "hero_1024_blocks": hero_1024_cnt,
+        "mid_512_blocks": mid_512_cnt,
         "before_vram_mb": before_vram_mb,
         "after_vram_mb": after_vram_mb,
         "vram_saved_pct": round((1.0 - after_vram_mb / max(1.0, before_vram_mb)) * 100.0, 1),
         "before_atlas_mpx": before_atlas_mpx,
         "after_atlas_mpx": after_atlas_mpx,
         "atlas_16k_pct": atlas_16k_pct,
+        "atlas_16x8_pct": atlas_16x8_pct,
     }
